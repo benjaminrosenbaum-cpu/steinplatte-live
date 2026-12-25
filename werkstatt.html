@@ -1,0 +1,9 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Werkstatt</title><style>body{margin:0;background:#fff}#f{position:relative;width:1920px;height:992px;overflow:hidden}img{position:absolute;display:block}</style><div id="f"></div><p id="s"></p><script>
+const q=new URLSearchParams(location.search),c=+q.get('c'),r=+q.get('r'),f=document.getElementById('f'),A=[];
+const add=(src,x,y,w,h)=>A.push(new Promise(o=>{const i=new Image();let n=0;i.onload=()=>o(1);i.onerror=()=>{if(n++<3)setTimeout(()=>i.src=src+(src.includes('?')?'&':'?')+'n='+n,800);else o(0)};i.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;i.src=src;f.append(i)}));
+if(q.get('l')==='luft'){const X=35051*256+c*1920,Y=22871*256+r*992,m=40075016.68557849/256/65536,o=20037508.342789244;
+ for(let y=Y>>8;y*256<Y+992;y++)for(let x=X>>8;x*256<X+1920;x++)add(`https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/16/${y}/${x}.jpeg`,x*256-X,y*256-Y,256,256);
+ add(`https://geoservices.bayern.de/od/wms/dop/v1/dop40?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=by_dop40c&STYLES=&SRS=EPSG:3857&BBOX=${X*m-o},${o-(Y+992)*m},${(X+1920)*m-o},${o-Y*m}&WIDTH=1920&HEIGHT=992&FORMAT=image/png&TRANSPARENT=TRUE`,0,0,1920,992);
+}else{const X=8762*256,Y=5717*256+r*768;for(let y=0;y<4;y++)for(let x=0;x<7;x++)add(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/14/${(Y>>8)+y}/`.replace(/\/(\d+)\/$/,(_,a)=>`/${(X>>8)+x}/${a}.png`),x*256,y*256,256,256)}
+Promise.all(A).then(a=>document.getElementById('s').textContent='fertig '+a.filter(Boolean).length+' von '+a.length);
+</script>
