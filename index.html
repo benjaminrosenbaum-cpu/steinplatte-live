@@ -841,7 +841,7 @@ function zeichnen(){for(const w of wege)if(w.lift){const o=offen(w.titel);w.auf=
     const s=document.createElement('div');s.className='nr';s.style.cssText='width:26px;height:26px;background:'+w.farbe;s.textContent=w.nr;
     L.marker(w.ll[i],{interactive:false,icon:L.divIcon({html:s,className:'',iconSize:[26,26]})}).addTo(ln)}}}
  nummern()}
-const nummern=()=>{map.getZoom()>=14?ln.addTo(map):ln.remove();map.getZoom()>=15?lb.addTo(map):lb.remove()};map.on('zoomend',nummern);
+const nummern=()=>{map.getZoom()>=13.75?ln.addTo(map):ln.remove();map.getZoom()>=15?lb.addTo(map):lb.remove()};map.on('zoomend',nummern);
 function stand(t){$('stand').textContent=wege.length?`${wege.filter(w=>!w.lift).length} Pistenabschnitte und ${wege.filter(w=>w.lift).length} Lifte gespeichert, Stand ${new Date(t).toLocaleDateString('de-DE')}.`:'Noch keine Pistendaten gespeichert.'}
 let laedt=false;
 async function laden(erzwingen){
@@ -862,7 +862,7 @@ async function laden(erzwingen){
  if(!ok&&!wege.length){$('unter').textContent='Kartenserver gerade nicht erreichbar. Neuer Versuch in 30 Sekunden.';setTimeout(laden,30000)}
  if(erzwingen)$('stand').textContent+=ok?' Gerade aktualisiert.':' Aktualisieren hat nicht geklappt, die alten Daten bleiben.'}
 let gezeigt=false;
-function uebersicht(){if(gezeigt||punkt)return;gezeigt=true;const g=wege.filter(w=>!w.lift&&(w.nr||w.name));if(g.length)map.fitBounds(L.latLngBounds(g.flatMap(w=>w.ll)),{paddingTopLeft:[16,50],paddingBottomRight:[16,$('panel').offsetHeight+20],animate:false})}
+function uebersicht(){if(gezeigt||punkt)return;gezeigt=true;const g=wege.filter(w=>!w.lift&&(w.nr||w.name)&&w.ll.every(p=>p[0]<47.640&&p[1]>12.558));if(g.length)map.fitBounds(L.latLngBounds(g.flatMap(w=>w.ll)),{paddingTopLeft:[16,50],paddingBottomRight:[16,$('panel').offsetHeight+20],animate:false})}
 function bereit(){uebersicht();if(!laeuft&&!demo)$('unter').textContent='Bereit. Tippe auf „GPS starten“.'}
 
 // ---------- Haeuser als kleine 3D-Koerper aus echten Umrissen ----------
