@@ -1,0 +1,20 @@
+{
+ "stand": "2026-12-25T13:00:00+01:00",
+ "quelle": "https://www.steinplatte.tirol/de/liftstatus.html",
+ "lifte": {
+  "Gondelbahn Steinplatte": true,
+  "Kammerkör": true,
+  "Steinplattenbahn": true,
+  "Kapellenbahn": true,
+  "Mösernbahn": true,
+  "Schwarzloferbahn": true,
+  "Roßalmbahn": true,
+  "Kurvenlift": true,
+  "Scheiblbergbahn": true,
+  "Gondelbahn Seegatterl": true,
+  "Plattenkogelbahn": false,
+  "Bäreckbahn": false,
+  "Dorflift Waidring": false,
+  "Roßalmlift": false
+ }
+}

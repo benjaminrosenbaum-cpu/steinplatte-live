@@ -694,19 +694,22 @@ html,body{margin:0;height:100%;overflow:hidden;font:16px/1.4 system-ui,-apple-sy
 #knoepfe{display:flex;gap:8px;margin-top:10px}
 button,.tel{font:650 16px system-ui;min-height:48px;border:0;border-radius:24px;padding:0 14px;flex:1;cursor:pointer;background:#fff;color:#12313f}
 #knoepfe button{display:flex;align-items:center;justify-content:center;gap:8px}#knoepfe svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-#tag{background:rgba(255,255,255,.2);color:#fff}
+#knoepfe #start{flex:1.35}#knoepfe button{padding:0 8px;white-space:nowrap;font-size:15px}
+.amp{display:grid;place-items:center;width:24px;height:24px;border-radius:8px;border:2px solid #fff;color:#fff;box-shadow:0 2px 5px #0007}.amp svg{width:14px;height:14px;fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+#tag,#liftk{background:rgba(255,255,255,.2);color:#fff}
 button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
-#blatt{position:fixed;left:0;right:0;bottom:0;top:calc(9% + env(safe-area-inset-top));max-width:640px;margin:auto;z-index:2000;overflow:auto;padding:20px 16px calc(24px + env(safe-area-inset-bottom));display:none;border-radius:28px 28px 0 0;background:rgba(244,249,252,.86);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);box-shadow:0 -10px 40px #06121b66}
-#blatt.auf{display:block}
-#kopf{display:flex;align-items:center;gap:10px;margin-bottom:12px}#kopf h2{flex:1;font-size:26px;margin:0}
-#blatt h3{font-size:18px;margin:26px 0 6px}
-#kopf button{flex:none;width:48px;margin:0;padding:0;font-size:22px;background:#12313f1a;color:#12313f}
-#liste div{display:flex;gap:10px;align-items:center;padding:10px 12px;margin-bottom:8px;border-radius:18px;background:rgba(255,255,255,.7)}
-#liste i{flex:none;width:38px;height:38px;border-radius:50%;color:#fff;font:700 15px system-ui;display:grid;place-items:center}#liste small{display:block;color:#3d5561;font-size:14px}
-#liste span{flex:1}#liste time{font-size:14px;font-variant-numeric:tabular-nums;color:#3d5561}
+.blatt{position:fixed;left:0;right:0;bottom:0;top:calc(9% + env(safe-area-inset-top));max-width:640px;margin:auto;z-index:2000;overflow:auto;padding:20px 16px calc(24px + env(safe-area-inset-bottom));display:none;border-radius:28px 28px 0 0;background:rgba(244,249,252,.86);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);box-shadow:0 -10px 40px #06121b66}
+.blatt.auf{display:block}
+.kopf{display:flex;align-items:center;gap:10px;margin-bottom:12px}.kopf h2{flex:1;font-size:26px;margin:0}
+.blatt h3{font-size:18px;margin:26px 0 6px}
+.kopf button{flex:none;width:48px;margin:0;padding:0;font-size:22px;background:#12313f1a;color:#12313f}
+.liste a.offiz{color:#0a5fd1}.liste em{font-style:normal;font-weight:700;font-size:14px}
+.liste div{display:flex;gap:10px;align-items:center;padding:10px 12px;margin-bottom:8px;border-radius:18px;background:rgba(255,255,255,.7)}
+.liste i{flex:none;width:38px;height:38px;border-radius:50%;color:#fff;font:700 15px system-ui;display:grid;place-items:center}.liste small{display:block;color:#3d5561;font-size:14px}
+.liste span{flex:1}.liste time{font-size:14px;font-variant-numeric:tabular-nums;color:#3d5561}
 #tagwahl{font:600 16px system-ui;min-height:48px;width:100%;padding:0 14px;border:0;border-radius:18px;background:rgba(255,255,255,.8);color:#12313f}
 #offline{height:8px;background:#12313f22;border-radius:4px;overflow:hidden}#offline b{display:block;height:100%;width:0;background:#0a5fd1}[hidden]{display:none!important}
-#blatt .breit{background:#12313f;color:#fff;width:100%;margin-top:10px}
+.blatt .breit{background:#12313f;color:#fff;width:100%;margin-top:10px}
 .tel{display:flex;align-items:center;background:#c81420;color:#fff;text-decoration:none;margin-top:8px}
 @media(orientation:landscape) and (max-height:520px){#panel{margin:0;right:auto;width:350px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -715,15 +718,18 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #ffd
 <section id="panel">
  <div id="jetzt"><div id="schild" class="klein">GPS</div><div id="text" aria-live="polite"><div id="titel">Steinplatte live</div><div id="unter">Pistendaten werden geladen …</div></div><div id="tempo"><b id="v">–</b><span>km/h</span></div></div>
  <div id="werte"><div><b id="h">–</b>m Höhe</div><div><b id="hoechst">–</b>km/h max.</div><div><b id="fahrten">0</b>Abfahrten</div><div><b id="g">–</b>GPS</div></div>
- <div id="knoepfe"><button id="start"><svg viewBox="0 0 24 24"><path d="M21 3 3 10.5l7.5 3L13.500 21z"/></svg><span id="stext">GPS starten</span></button><button id="tag"><svg viewBox="0 0 24 24"><path d="M4 18 9 8l4 6 3-4 4 8zM17 5h.01"/></svg>Mein Tag</button></div>
+ <div id="knoepfe"><button id="start"><svg viewBox="0 0 24 24"><path d="M21 3 3 10.5l7.5 3L13.500 21z"/></svg><span id="stext">GPS starten</span></button><button id="liftk">Lifte <b id="lz"></b></button><button id="tag">Mein Tag</button></div>
 </section>
-<section id="blatt"><div id="kopf"><h2>Mein Tag</h2><button id="x" aria-label="Schließen">✕</button></div><select id="tagwahl" aria-label="Tag wählen"></select><p id="summe"></p><div id="liste"></div>
+<section id="lblatt" class="blatt"><div class="kopf"><h2>Lifte</h2><button id="lx" aria-label="Schließen">✕</button></div>
+ <p id="lstand"></p><div id="lliste" class="liste"></div>
+ <p><a class="offiz" href="https://www.steinplatte.tirol/de/liftstatus.html" target="_blank" rel="noopener">Aktueller Stand direkt bei der Bergbahn</a></p></section>
+<section id="blatt" class="blatt"><div class="kopf"><h2>Mein Tag</h2><button id="x" aria-label="Schließen">✕</button></div><select id="tagwahl" aria-label="Tag wählen"></select><p id="summe"></p><div id="liste" class="liste"></div>
  <h3>Notfall</h3>
  <a class="tel" href="tel:+435353533055">Pistenrettung: <span style="white-space:nowrap;margin-left:6px">+43 5353 5330-55</span></a>
  <a class="tel" href="tel:112">Notruf: 112</a>
  <h3>Karte</h3><p id="stand"></p><p id="kstand">Winterbild wird für offline vorbereitet …</p><div id="offline"><b></b></div>
  <button class="breit" id="neu">Pistendaten neu laden</button><button class="breit" id="demo">Probefahrt ohne GPS</button><button class="breit" id="leer">Heutige Liste löschen</button>
- <p>Pistenverlauf und Nummern stammen aus OpenStreetMap (© OpenStreetMap-Mitwirkende). Die Bäume stehen dort, wo das Luftbild Wald zeigt, sind aber gezeichnet und größer als in echt. Das Winterbild ist aus echten Luftbildern (basemap.at, Bayerische Vermessungsverwaltung, CC BY 4.0) und Höhendaten (Mapzen Terrain Tiles, data.gv.at) berechnet. Der Schnee zeigt nicht die aktuelle Schneelage. Ob eine Piste offen oder gesperrt ist, zeigt die App nicht. Es gelten die Schilder vor Ort.</p>
+ <p>Pistenverlauf und Nummern stammen aus OpenStreetMap (© OpenStreetMap-Mitwirkende). Die Bäume stehen dort, wo das Luftbild Wald zeigt, sind aber gezeichnet und größer als in echt. Das Winterbild ist aus echten Luftbildern (basemap.at, Bayerische Vermessungsverwaltung, CC BY 4.0) und Höhendaten (Mapzen Terrain Tiles, data.gv.at) berechnet. Der Schnee zeigt nicht die aktuelle Schneelage. Der Liftstatus kommt von der Bergbahn Steinplatte. Ob eine Piste offen oder gesperrt ist, zeigt die App nicht. Es gelten die Schilder vor Ort.</p>
  <button class="breit" id="zu">Zurück zur Karte</button></section>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -761,6 +767,22 @@ grenzen();map.on('resize',grenzen);window.__karte=map;
 function hin(pos,z=map.getZoom(),weich=true){if(!GB.contains(pos))return;const p=map.project(pos,z);p.y+=$('panel').offsetHeight/2;map.setView(map.unproject(p,z),z,{animate:weich})}
 L.control.layers({'Winterbild':winter,'Straßenkarte':strasse},null,{position:'topright'}).addTo(map);
 const lp=L.layerGroup().addTo(map),ln=L.layerGroup().addTo(map),lb=L.layerGroup();
+// ---------- Liftstatus: Stand der Bergbahn, nach zwei Stunden gilt er als unbekannt ----------
+const ANLAGEN=[['Gondelbahn Steinplatte','Waidring'],['Kammerkör','6er-Sessel'],['Steinplattenbahn','8er-Sessel'],['Kapellenbahn','8er-Sessel'],['Mösernbahn','4er-Sessel'],['Schwarzloferbahn','4er-Sessel'],['Plattenkogelbahn','6er-Sessel'],['Bäreckbahn','6er-Sessel'],['Scheiblbergbahn','6er-Sessel, Winklmoosalm'],['Roßalmbahn','4er-Sessel, Winklmoosalm'],['Roßalmlift','Schlepplift, Winklmoosalm'],['Kurvenlift','Schlepplift, Winklmoosalm'],['Gondelbahn Seegatterl','Winklmoosalmbahn, Reit im Winkl'],['Dorflift Waidring','Schlepplift im Ort']];
+const GRUEN='#0f8a45',ROT='#d0121f';let lstat=mem.get('sp_lifte'),lbild='';
+const frisch=()=>lstat&&Date.now()-Date.parse(lstat.stand)<72e5&&Date.parse(lstat.stand)-Date.now()<6e5;
+const offen=n=>frisch()&&n in lstat.lifte?lstat.lifte[n]:null;
+const zeichen=o=>`<svg viewBox="0 0 24 24"><path d="${o==null?'M5 12h14':o?'m4 13 5 5L20 6':'M6 6l12 12M18 6 6 18'}"/></svg>`;
+function liftZeigen(){const f=frisch(),L1=$('lliste'),auf=ANLAGEN.filter(a=>offen(a[0])).length;L1.textContent='';
+ $('lz').textContent=f?`${auf}/${ANLAGEN.length}`:'';
+ const wann=lstat&&new Date(lstat.stand),uhr=wann&&wann.toLocaleString('de-DE',{...(wann.toDateString()===new Date().toDateString()?{}:{day:'2-digit',month:'2-digit'}),hour:'2-digit',minute:'2-digit'});
+ $('lstand').textContent=f?`${auf} von ${ANLAGEN.length} geöffnet. Stand der Bergbahn: ${uhr} Uhr.`:wann?`Der letzte bekannte Stand ist von ${uhr} Uhr und damit zu alt. Deshalb zeigt die App gerade kein Grün oder Rot.`:'Noch kein Liftstatus geladen.';
+ const rang=o=>o===true?0:o===false?1:2;
+ for(const[n,z]of[...ANLAGEN].sort((a,b)=>rang(offen(a[0]))-rang(offen(b[0])))){const o=offen(n),d=document.createElement('div'),i=document.createElement('i'),t=document.createElement('span'),k=document.createElement('small'),e=document.createElement('em');
+  i.style.background=e.style.color=o==null?'#5b6b73':o?GRUEN:ROT;i.innerHTML=zeichen(o).replace('<svg','<svg width="18" height="18" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"');t.textContent=n;k.textContent=z;e.textContent=o==null?'unbekannt':o?'geöffnet':'geschlossen';t.append(k);d.append(i,t,e);L1.append(d)}
+ const b=ANLAGEN.map(a=>offen(a[0])).join();if(b!==lbild){lbild=b;if(wege.length)zeichnen()}}
+async function liftLaden(){try{const a=await fetch('lifte.json?'+Math.floor(Date.now()/6e4),{cache:'no-store'});if(a.ok){const j=await a.json();if(Date.parse(j.stand)&&j.lifte){lstat=j;mem.set('sp_lifte',j)}}}catch{}liftZeigen()}
+setInterval(liftLaden,3e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)liftLaden()});
 let wege=[],aktuell=null,hell=null;
 
 // ---------- Geometrie in Metern ----------
@@ -804,15 +826,16 @@ function rund(w,alle){const P=w.ll.filter((p,i,a)=>!i||p[0]!==a[i-1][0]||p[1]!==
  for(let i=1;i<Q.length-2;i++){const[a,b,c,d]=[Q[i-1],Q[i],Q[i+1],Q[i+2]],t1=dt(a,b),t2=t1+dt(b,c),t3=t2+dt(c,d),n=Math.max(4,Math.min(24,Math.round(Math.hypot((c[0]-b[0])*KY,(c[1]-b[1])*KX)/5)));
   for(let k=1;k<=n;k++){const t=t1+(t2-t1)*k/n,m=(p,q,s,e)=>[0,1].map(j=>((e-t)*p[j]+(t-s)*q[j])/(e-s)),A=m(a,b,0,t1),B=m(b,c,t1,t2),C=m(c,d,t2,t3),D=m(A,B,0,t2),E=m(B,C,t1,t3);out.push(m(D,E,t1,t2))}}
  return out}
-function zeichnen(){lp.clearLayers();ln.clearLayers();lb.clearLayers();const da=[];
+function zeichnen(){for(const w of wege)if(w.lift){const o=offen(w.titel);w.auf=o;w.zf=o==null?LIFTC:o?GRUEN:ROT}
+ lp.clearLayers();ln.clearLayers();lb.clearLayers();const da=[];
  const stil={lineCap:'round',lineJoin:'round',smoothFactor:.4,noClip:true,renderer:zr.pisten,pane:'pisten'},lstil={...stil,renderer:zr.lifte,pane:'lifte'};
  for(const w of wege)w.kurve=w.lift?w.ll:rund(w,wege);
  const reihe=[...wege].sort((a,b)=>a.lift-b.lift);
  for(const w of reihe)if(!w.lift)L.polyline(w.kurve,{...stil,color:'#fff',weight:w.route?8:11,opacity:.9,interactive:false}).addTo(lp);
  for(const w of reihe){
-  const l=L.polyline(w.kurve,{...(w.lift?lstil:stil),color:w.farbe,weight:w.lift?2.5:w.route?4:7,dashArray:w.lift?'1 7':w.route?'2 9':null}).addTo(lp);
-  if(w.lift){L.polyline(w.ll,{...lstil,color:w.farbe,weight:1.3,interactive:false}).addTo(lp);if(w.titel!=='Lift'){const k=document.createElement('div');k.className='lift';k.textContent=w.titel;const a=w.ll[0],b=w.ll.at(-1);L.marker([(a[0]+b[0])/2,(a[1]+b[1])/2],{interactive:false,icon:L.divIcon({html:k,className:'',iconSize:null,iconAnchor:[-6,8]})}).addTo(lb)}}
-  const d=document.createElement('div');d.textContent=[w.titel,w.name,w.art].filter(Boolean).join(' · ');l.bindPopup(d);
+  const l=L.polyline(w.kurve,{...(w.lift?lstil:stil),color:w.lift?w.zf:w.farbe,weight:w.lift?4:w.route?4:7,dashArray:w.lift?'1 7':w.route?'2 9':null}).addTo(lp);
+  if(w.lift){L.polyline(w.ll,{...lstil,color:w.zf,weight:2,interactive:false}).addTo(lp);if(w.titel!=='Lift'){const k=document.createElement('div');k.className='lift';k.textContent=w.titel;const a=w.ll[0],b=w.ll.at(-1);if(w.auf!=null)L.marker([a[0]+(b[0]-a[0])*.38,a[1]+(b[1]-a[1])*.38],{interactive:false,icon:L.divIcon({html:`<div class="amp" style="background:${w.zf}">${zeichen(w.auf)}</div>`,className:'',iconSize:[24,24]})}).addTo(ln);L.marker([(a[0]+b[0])/2,(a[1]+b[1])/2],{interactive:false,icon:L.divIcon({html:k,className:'',iconSize:null,iconAnchor:[-6,8]})}).addTo(lb)}}
+  const d=document.createElement('div');d.textContent=[w.titel,w.name,w.lift&&w.auf!=null?(w.auf?'geöffnet':'geschlossen'):w.art].filter(Boolean).join(' · ');l.bindPopup(d);
   if(w.nr&&!w.lift){const i=w.m.length>>1,p=w.m[i];
    if(!da.some(x=>x[0]===w.nr&&Math.hypot(x[1]-p[0],x[2]-p[1])<600)){da.push([w.nr,...p]);
     const s=document.createElement('div');s.className='nr';s.style.cssText='width:26px;height:26px;background:'+w.farbe;s.textContent=w.nr;
@@ -1012,7 +1035,8 @@ $('tag').onclick=()=>{liste();$('blatt').classList.add('auf')};
 $('x').onclick=$('zu').onclick=()=>$('blatt').classList.remove('auf');
 $('neu').onclick=()=>{$('stand').textContent='Wird geladen …';laden(true)};
 $('leer').onclick=e=>{const b=e.currentTarget;if(b.dataset.ok){log=[];mem.set(tag,log);liste();kurz();delete b.dataset.ok;b.textContent='Heutige Liste löschen'}else{b.dataset.ok=1;b.textContent='Wirklich löschen? Nochmal tippen'}};
-stand(0);kurz();laden();haeuserLaden();
+$('liftk').onclick=()=>{liftLaden();$('lblatt').classList.add('auf')};$('lx').onclick=()=>$('lblatt').classList.remove('auf');
+stand(0);kurz();liftLaden();laden();haeuserLaden();
 if('serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // Winterbild komplett aufs Handy laden, damit es ohne Netz da ist
 async function offline(){const t=$('kstand'),b=$('offline').firstChild;if(!('caches'in window)){t.textContent='Dieser Browser kann das Winterbild nicht offline speichern.';return}
