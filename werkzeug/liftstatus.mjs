@@ -1,4 +1,5 @@
 // Liest den oeffentlichen Liftstatus auf den Seiten der Bergbahnen und schreibt je Skigebiet eine kleine JSON-Datei.
+// Stand: 25.12.2026
 // Haelt sich an robots.txt jeder Seite, nennt sich beim Abruf mit Namen und fragt jede Seite nur einmal je Lauf ab.
 import{hole}from'./robots.mjs';import fs from'node:fs';
 export const kennung=n=>n.normalize('NFD').replace(/[^a-z0-9]+/gi,'').toLowerCase();
