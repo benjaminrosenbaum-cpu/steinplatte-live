@@ -749,7 +749,7 @@ body.hell,body.hell #map{background:#e3ecf4}
  <h3>GPS-Daten</h3><p>Hast du mit einer anderen App oder Uhr aufgezeichnet? Lies die GPX-Datei ein, dann werden die Abfahrten daraus erkannt. Deine GPS-Daten bleiben auf diesem Handy.</p><input type="file" id="gpxf" hidden><button class="breit" id="gpxb">GPX-Datei auswerten</button><button class="breit" id="gpx" hidden>Spur dieses Tages als GPX sichern</button><p id="gpxs" hidden></p>
  <button class="breit" id="weg" hidden>Karten anderer Gebiete vom Handy löschen</button><button class="breit" id="neu">Pistendaten neu laden</button><button class="breit" id="demo">Probefahrt ohne GPS</button><button class="breit" id="leer">Heutige GPS-Spur löschen</button>
  <p>Pistenverlauf und Nummern stammen aus OpenStreetMap (© OpenStreetMap-Mitwirkende). Die Bäume stehen dort, wo das Luftbild Wald zeigt, sind aber gezeichnet und größer als in echt. Das Winterbild ist aus echten Luftbildern (basemap.at, Bayerische Vermessungsverwaltung, CC BY 4.0) und Höhendaten (Mapzen Terrain Tiles, data.gv.at) berechnet. Der Schnee zeigt nicht die aktuelle Schneelage. Außerhalb der Steinplatte berechnet dein Handy das Winterbild selbst; jenseits der Grenze fehlt das Luftbild. Einen Liftstatus gibt es nur für die Steinplatte, von der Bergbahn dort. Ob eine Piste offen oder gesperrt ist, zeigt die App nicht. Es gelten die Schilder vor Ort.</p>
- <p>Version 14</p>
+ <p>Version 15</p>
  <button class="breit" id="zu">Zurück zur Karte</button></section>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -960,13 +960,14 @@ const KX=111320*COS,KY=111200;
 const xy=(la,lo)=>[(lo-LO0)*KX,(la-LA0)*KY];
 // Mindestabstand zum Rechteck um den Weg: spart das genaue Rechnen fuer alles Entfernte
 const fern=(w,p)=>Math.hypot(Math.max(0,w.bb[0]-p[0],p[0]-w.bb[2]),Math.max(0,w.bb[1]-p[1],p[1]-w.bb[3]));
-function naechster(w,p){let best={d:1e9};
+function drin(m,p){let j=false;for(let i=0,k=m.length-1;i<m.length;k=i++){const a=m[i],b=m[k];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])j=!j}return j}
+function naechster(w,p){let best={d:1e9};if(w.fl&&drin(w.m,p))return{d:0,k:null};
  for(let i=1;i<w.m.length;i++){const a=w.m[i-1],b=w.m[i],dx=b[0]-a[0],dy=b[1]-a[1],q=dx*dx+dy*dy;
   const t=q?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/q)):0;
   const d=Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);
   if(d<best.d)best={d,k:Math.atan2(dx,dy)*180/Math.PI}}
  return best}
-const winkel=(a,b)=>Math.abs(((a-b)%360+540)%360-180);
+const winkel=(a,b)=>a==null||b==null?0:Math.abs(((a-b)%360+540)%360-180);
 
 // ---------- Daten ----------
 function lesen(el){const out=[];
@@ -979,7 +980,13 @@ function lesen(el){const out=[];
   if(!lift&&/forststra/i.test(name))name='';
   const [farbe,art]=lift?[LIFTC,LART[t.aerialway]||'Lift']:ART[t['piste:difficulty']]||[GRAU,'Schwierigkeit unbekannt'];
   const titel=lift?(name||'Lift'):nr?'Piste '+nr:name||'Piste ohne Nummer';
-  out.push({id:e.id,lift,nr,name:nr&&!lift?name:'',titel,farbe,art,route:t['piste:difficulty']==='freeride',ll:g.map(p=>[p.lat,p.lon]),m:g.map(p=>xy(p.lat,p.lon))});const w=out.at(-1),X=w.m.map(p=>p[0]),Y=w.m.map(p=>p[1]);w.bb=[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)]}
+  const e0=g[0],e1=g.at(-1),fl=!ST&&!lift&&g.length>3&&e0.lat===e1.lat&&e0.lon===e1.lon;
+  out.push({id:e.id,lift,fl,nr,name:nr&&!lift?name:'',titel,farbe,art,route:t['piste:difficulty']==='freeride',ll:g.map(p=>[p.lat,p.lon]),m:g.map(p=>xy(p.lat,p.lon))});const w=out.at(-1),X=w.m.map(p=>p[0]),Y=w.m.map(p=>p[1]);w.bb=[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)]}
+ // Als Flaeche eingezeichnete Pisten: weglassen, wo schon eine Linie hindurchfuehrt
+ const lang=m=>{let d=0;for(let i=1;i<m.length;i++)d+=Math.hypot(m[i][0]-m[i-1][0],m[i][1]-m[i-1][1]);return d};
+ if(out.some(w=>w.fl)){const Li=out.filter(w=>!w.lift&&!w.fl),weg=new Set();for(const f of out)if(f.fl){const b=f.bb,ziel=lang(f.m)*.15;let d=0;
+  for(const w of Li){if(w.bb[0]>b[2]||w.bb[2]<b[0]||w.bb[1]>b[3]||w.bb[3]<b[1])continue;for(let i=1;i<w.m.length&&d<ziel;i++){const u=w.m[i-1],v=w.m[i],l=Math.hypot(v[0]-u[0],v[1]-u[1]),n=Math.max(1,Math.ceil(l/25));for(let j=0;j<n;j++){const t=(j+.5)/n;if(drin(f.m,[u[0]+t*(v[0]-u[0]),u[1]+t*(v[1]-u[1])]))d+=l/n}}if(d>=ziel)break}
+  if(d>=ziel)weg.add(f)}if(weg.size)for(let i=out.length;i--;)if(weg.has(out[i]))out.splice(i,1)}
  // Abschnitte ohne Schwierigkeit: vom gleich nummerierten, sonst vom deckungsgleichen Nachbarn
  for(const w of out)if(!w.lift&&w.farbe===GRAU){
   const da=out.filter(o=>!o.lift&&o.farbe!==GRAU),q=da.find(o=>w.nr&&o.nr===w.nr&&fern(o,w.m[0])<4000)||da.filter(o=>fern(o,w.m[0])<200).map(o=>({o,d:w.m.reduce((a,p)=>a+naechster(o,p).d,0)/w.m.length})).filter(x=>x.d<30).sort((a,b)=>a.d-b.d)[0]?.o;
@@ -1004,12 +1011,12 @@ function zeichnen(){for(const w of wege)if(w.lift){const o=offen(w.titel);w.auf=
  const stil={lineCap:'round',lineJoin:'round',smoothFactor:0,noClip:ganz,renderer:zr.pisten,pane:'pisten'},lstil={...stil,renderer:zr.lifte,pane:'lifte'};
  for(const w of wege)w.kurve=w.lift?w.ll:rund(w,wege);
  const reihe=[...wege].sort((a,b)=>a.lift-b.lift);
- for(const w of reihe)if(!w.lift)linie(w.kurve,{...stil,color:'#fff',m:w.route?24:33,min:0,max:999,opacity:.9,interactive:false}).addTo(lp);
+ for(const w of reihe)if(!w.lift&&!w.fl)linie(w.kurve,{...stil,color:'#fff',m:w.route?24:33,min:0,max:999,opacity:.9,interactive:false}).addTo(lp);
  for(const w of reihe){
-  const l=linie(w.kurve,{...(w.lift?lstil:stil),color:w.lift?w.zf:w.farbe,...(w.lift?{m:8,min:1.7,max:999,strich:[.01,2]}:w.route?{m:14,min:0,max:999,strich:[.01,2]}:{m:23,min:0,max:999})}).addTo(lp);
+  const l=w.fl?L.polygon(w.kurve,{...stil,color:'#fff',weight:1.5,fillColor:w.farbe,fillOpacity:.75}).addTo(lp):linie(w.kurve,{...(w.lift?lstil:stil),color:w.lift?w.zf:w.farbe,...(w.lift?{m:8,min:1.7,max:999,strich:[.01,2]}:w.route?{m:14,min:0,max:999,strich:[.01,2]}:{m:23,min:0,max:999})}).addTo(lp);
   if(w.lift){linie(w.ll,{...lstil,color:w.zf,m:4,min:1,max:999,interactive:false}).addTo(lp);if(w.titel!=='Lift'){const k=document.createElement('div');k.className='lift';k.textContent=w.titel;const a=w.ll[0],b=w.ll.at(-1);if(w.auf!=null)L.marker([a[0]+(b[0]-a[0])*.38,a[1]+(b[1]-a[1])*.38],{interactive:false,icon:L.divIcon({html:`<div class="amp" style="background:${w.zf}">${zeichen(w.auf)}</div>`,className:'',iconSize:[24,24]})}).addTo(ln);L.marker([(a[0]+b[0])/2,(a[1]+b[1])/2],{interactive:false,icon:L.divIcon({html:k,className:'',iconSize:null,iconAnchor:[-6,8]})}).addTo(lb)}}
   const d=document.createElement('div');d.textContent=[w.titel,w.name,w.lift&&w.auf!=null?(w.auf?'geöffnet':'geschlossen'):w.art].filter(Boolean).join(' · ');l.bindPopup(d);
-  if(w.nr&&!w.lift){const i=w.m.length>>1,p=w.m[i];
+  if(w.nr&&!w.lift){let i=w.m.length>>1;if(w.fl){const c=[(w.bb[0]+w.bb[2])/2,(w.bb[1]+w.bb[3])/2];i=0;w.m.forEach((q,j)=>{if(Math.hypot(q[0]-c[0],q[1]-c[1])<Math.hypot(w.m[i][0]-c[0],w.m[i][1]-c[1]))i=j})}const p=w.m[i];
    if(!da.some(x=>x[0]===w.nr&&Math.hypot(x[1]-p[0],x[2]-p[1])<600)){da.push([w.nr,...p]);
     const s=document.createElement('div');s.className='nr';s.style.cssText='width:26px;height:26px;background:'+w.farbe;s.textContent=w.nr;
     L.marker(w.ll[i],{nr:w.nr,interactive:false,icon:L.divIcon({html:s,className:'',iconSize:[26,26]})}).addTo(ln)}}}
@@ -1147,7 +1154,7 @@ function zeigen(f,r){
  $('panel').style.setProperty('--c',c);$('schild').textContent=s;$('schild').className=s.length>2?'klein':s.length>1?'mittel':'';
  if($('titel').textContent!==t)$('titel').textContent=t;$('unter').textContent=u;
  if(aktuell!==hellW){hellW=aktuell;hell?.remove();hell=null}
- if(aktuell&&!hell)hell=L.layerGroup((aktuell.lift?[[30,0,999,'#ffd23f'],[7,1.7,999,aktuell.zf||aktuell.farbe]]:[[48,0,999,'#ffd23f'],[33,0,999,'#fff'],[23,0,999,aktuell.farbe]]).map(([m,min,max,color])=>linie(aktuell.kurve,{lineCap:'round',lineJoin:'round',smoothFactor:0,noClip:true,renderer:zr.lifte,pane:'lifte',color,m,min,max,interactive:false}))).addTo(map)}
+ if(aktuell&&!hell)hell=L.layerGroup((aktuell.lift?[[30,0,999,'#ffd23f'],[7,1.7,999,aktuell.zf||aktuell.farbe]]:aktuell.fl?[[12,2,999,'#ffd23f']]:[[48,0,999,'#ffd23f'],[33,0,999,'#fff'],[23,0,999,aktuell.farbe]]).map(([m,min,max,color])=>linie(aktuell.kurve,{lineCap:'round',lineJoin:'round',smoothFactor:0,noClip:true,renderer:zr.lifte,pane:'lifte',color,m,min,max,interactive:false}))).addTo(map)}
 
 // ---------- Tagesliste ----------
 const schluessel=d=>`sp_${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`,heute=()=>schluessel(new Date());
