@@ -752,10 +752,15 @@ const mem={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return nu
 // ---------- Karte ----------
 // Leaflet rundet Linienpunkte auf ganze Pixel, das macht Kurven zittrig: hier ungerundet
 L.Polyline.include({_projectLatlngs(l,res,b){if(l[0]instanceof L.LatLng){const o=this._map.getPixelOrigin(),r=l.map(p=>{const q=this._map.project(p);q.x-=o.x;q.y-=o.y;b.extend(q);return q});res.push(r)}else l.forEach(x=>this._projectLatlngs(x,res,b))}});
-const map=L.map('map',{zoomControl:false,attributionControl:false,minZoom:12,maxZoom:18.5,zoomSnap:.25,fadeAnimation:false,maxBoundsViscosity:1,bounceAtZoomLimits:false}).setView([47.6175,12.572],14);
+const map=L.map('map',{zoomControl:false,attributionControl:false,minZoom:12,maxZoom:18.5,zoomSnap:0,fadeAnimation:false,maxBoundsViscosity:1,bounceAtZoomLimits:false}).setView([47.6175,12.572],14);
 L.control.attribution({position:'topleft',prefix:false}).addTo(map);
 for(const[n,z]of[['grund',190],['haeuser',330],['pisten',410],['lifte',415]])map.createPane(n).style.zIndex=z;
 map.getPane('pisten').style.opacity=.72;
+// Breite in Metern statt Pixeln: Linien wachsen beim Zoomen mit der Karte mit und springen nicht um
+const dicke=(m,min=1,max=60)=>Math.max(min,Math.min(max,m*2**map.getZoom()/105560));
+const breite=o=>{const w=dicke(o.m,o.min,o.max);return{weight:w,...(o.strich?{dashArray:o.strich.map(x=>(x*w).toFixed(2)).join(' ')}:{})}};
+const linie=(ll,o)=>{const l=L.polyline(ll,{...o,...breite(o)});breitL.add(l);l.on('remove',()=>breitL.delete(l)).on('add',()=>breitL.add(l));return l},breitL=new Set();
+map.on('zoomend',()=>{for(const l of breitL)l.setStyle(breite(l.options))});
 // SVG mit grossem Rand: beim Verschieben ist alles schon gezeichnet
 const zr=Object.fromEntries(['haeuser','pisten','lifte'].map(n=>[n,L.svg({pane:n,padding:.6})]));
 let zug=0;map.on('move',()=>{if(zug||map._animatingZoom)return;zug=1;setTimeout(()=>{zug=0;if(map._animatingZoom)return;const v=map.getPixelBounds(),o=map.getPixelOrigin();
@@ -836,19 +841,19 @@ function rund(w,alle){const P=w.ll.filter((p,i,a)=>!i||p[0]!==a[i-1][0]||p[1]!==
   return best?best.p:[2*e[0]-vor[0],2*e[1]-vor[1]]};
  const K=gl(P[0],P.at(-1))&&P.length>3,Q=K?[P.at(-2),...P,P[1]]:[weiter(P[0],P[1]),...P,weiter(P.at(-1),P.at(-2))],out=[P[0]];
  const dt=(a,b)=>Math.max(1e-6,Math.sqrt(Math.hypot(a[0]-b[0],(a[1]-b[1])*.674)));
- for(let i=1;i<Q.length-2;i++){const[a,b,c,d]=[Q[i-1],Q[i],Q[i+1],Q[i+2]],t1=dt(a,b),t2=t1+dt(b,c),t3=t2+dt(c,d),n=Math.max(4,Math.min(60,Math.round(Math.hypot((c[0]-b[0])*KY,(c[1]-b[1])*KX)/5)));
+ for(let i=1;i<Q.length-2;i++){const[a,b,c,d]=[Q[i-1],Q[i],Q[i+1],Q[i+2]],t1=dt(a,b),t2=t1+dt(b,c),t3=t2+dt(c,d),n=Math.max(4,Math.min(60,Math.round(Math.hypot((c[0]-b[0])*KY,(c[1]-b[1])*KX)/8)));
   for(let k=1;k<=n;k++){const t=t1+(t2-t1)*k/n,m=(p,q,s,e)=>[0,1].map(j=>((e-t)*p[j]+(t-s)*q[j])/(e-s)),A=m(a,b,0,t1),B=m(b,c,t1,t2),C=m(c,d,t2,t3),D=m(A,B,0,t2),E=m(B,C,t1,t3);out.push(m(D,E,t1,t2))}}
  // Knicke ausrunden; Anfang und Ende bleiben genau liegen
- let q=out;for(let d=0;d<3;d++)q=q.map((_,i)=>{const n=Math.min(5,i,q.length-1-i);let a=0,b=0;for(let j=i-n;j<=i+n;j++){a+=q[j][0];b+=q[j][1]}return[a/(2*n+1),b/(2*n+1)]});return q}
+ let q=out;for(let d=0;d<3;d++)q=q.map((_,i)=>{const n=Math.min(3,i,q.length-1-i);let a=0,b=0;for(let j=i-n;j<=i+n;j++){a+=q[j][0];b+=q[j][1]}return[a/(2*n+1),b/(2*n+1)]});return q}
 function zeichnen(){for(const w of wege)if(w.lift){const o=offen(w.titel);w.auf=o;w.zf=o==null?LIFTC:o?GRUEN:ROT}
  lp.clearLayers();ln.clearLayers();lb.clearLayers();const da=[];
- const stil={lineCap:'round',lineJoin:'round',smoothFactor:.4,noClip:true,renderer:zr.pisten,pane:'pisten'},lstil={...stil,renderer:zr.lifte,pane:'lifte'};
+ const stil={lineCap:'round',lineJoin:'round',smoothFactor:0,noClip:true,renderer:zr.pisten,pane:'pisten'},lstil={...stil,renderer:zr.lifte,pane:'lifte'};
  for(const w of wege)w.kurve=w.lift?w.ll:rund(w,wege);
  const reihe=[...wege].sort((a,b)=>a.lift-b.lift);
- for(const w of reihe)if(!w.lift)L.polyline(w.kurve,{...stil,color:'#fff',weight:w.route?8:11,opacity:.9,interactive:false}).addTo(lp);
+ for(const w of reihe)if(!w.lift)linie(w.kurve,{...stil,color:'#fff',m:w.route?22:30,min:5,max:44,opacity:.9,interactive:false}).addTo(lp);
  for(const w of reihe){
-  const l=L.polyline(w.kurve,{...(w.lift?lstil:stil),color:w.lift?w.zf:w.farbe,weight:w.lift?4:w.route?4:7,dashArray:w.lift?'1 7':w.route?'2 9':null}).addTo(lp);
-  if(w.lift){L.polyline(w.ll,{...lstil,color:w.zf,weight:2,interactive:false}).addTo(lp);if(w.titel!=='Lift'){const k=document.createElement('div');k.className='lift';k.textContent=w.titel;const a=w.ll[0],b=w.ll.at(-1);if(w.auf!=null)L.marker([a[0]+(b[0]-a[0])*.38,a[1]+(b[1]-a[1])*.38],{interactive:false,icon:L.divIcon({html:`<div class="amp" style="background:${w.zf}">${zeichen(w.auf)}</div>`,className:'',iconSize:[24,24]})}).addTo(ln);L.marker([(a[0]+b[0])/2,(a[1]+b[1])/2],{interactive:false,icon:L.divIcon({html:k,className:'',iconSize:null,iconAnchor:[-6,8]})}).addTo(lb)}}
+  const l=linie(w.kurve,{...(w.lift?lstil:stil),color:w.lift?w.zf:w.farbe,...(w.lift?{m:9,min:2.5,max:9,strich:[.01,2]}:w.route?{m:12,min:3,max:18,strich:[.01,2]}:{m:21,min:3.5,max:31})}).addTo(lp);
+  if(w.lift){linie(w.ll,{...lstil,color:w.zf,m:4.5,min:1.3,max:4.5,interactive:false}).addTo(lp);if(w.titel!=='Lift'){const k=document.createElement('div');k.className='lift';k.textContent=w.titel;const a=w.ll[0],b=w.ll.at(-1);if(w.auf!=null)L.marker([a[0]+(b[0]-a[0])*.38,a[1]+(b[1]-a[1])*.38],{interactive:false,icon:L.divIcon({html:`<div class="amp" style="background:${w.zf}">${zeichen(w.auf)}</div>`,className:'',iconSize:[24,24]})}).addTo(ln);L.marker([(a[0]+b[0])/2,(a[1]+b[1])/2],{interactive:false,icon:L.divIcon({html:k,className:'',iconSize:null,iconAnchor:[-6,8]})}).addTo(lb)}}
   const d=document.createElement('div');d.textContent=[w.titel,w.name,w.lift&&w.auf!=null?(w.auf?'geöffnet':'geschlossen'):w.art].filter(Boolean).join(' · ');l.bindPopup(d);
   if(w.nr&&!w.lift){const i=w.m.length>>1,p=w.m[i];
    if(!da.some(x=>x[0]===w.nr&&Math.hypot(x[1]-p[0],x[2]-p[1])<600)){da.push([w.nr,...p]);
@@ -970,7 +975,7 @@ function zeigen(f,r){
  $('panel').style.setProperty('--c',c);$('schild').textContent=s;$('schild').className=s.length>2?'klein':s.length>1?'mittel':'';
  if($('titel').textContent!==t)$('titel').textContent=t;$('unter').textContent=u;
  if(aktuell!==hellW){hellW=aktuell;hell?.remove();hell=null}
- if(aktuell&&!hell)hell=L.layerGroup([[aktuell.lift?14:20,'#ffd23f'],[aktuell.lift?0:11,'#fff'],[aktuell.lift?3:7.5,aktuell.farbe]].filter(x=>x[0]).map(([weight,color])=>L.polyline(aktuell.kurve,{lineCap:'round',lineJoin:'round',smoothFactor:.4,noClip:true,renderer:zr.lifte,pane:'lifte',color,weight,interactive:false}))).addTo(map)}
+ if(aktuell&&!hell)hell=L.layerGroup((aktuell.lift?[[34,9,34,'#ffd23f'],[7,2,7,aktuell.zf||aktuell.farbe]]:[[48,9,70,'#ffd23f'],[31,5.5,45,'#fff'],[21,3.5,31,aktuell.farbe]]).map(([m,min,max,color])=>linie(aktuell.kurve,{lineCap:'round',lineJoin:'round',smoothFactor:0,noClip:true,renderer:zr.lifte,pane:'lifte',color,m,min,max,interactive:false}))).addTo(map)}
 
 // ---------- Tagesliste ----------
 const schluessel=d=>`sp_${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`,heute=()=>schluessel(new Date());
