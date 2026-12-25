@@ -860,9 +860,15 @@ function zeichnen(){for(const w of wege)if(w.lift){const o=offen(w.titel);w.auf=
   if(w.nr&&!w.lift){const i=w.m.length>>1,p=w.m[i];
    if(!da.some(x=>x[0]===w.nr&&Math.hypot(x[1]-p[0],x[2]-p[1])<600)){da.push([w.nr,...p]);
     const s=document.createElement('div');s.className='nr';s.style.cssText='width:26px;height:26px;background:'+w.farbe;s.textContent=w.nr;
-    L.marker(w.ll[i],{interactive:false,icon:L.divIcon({html:s,className:'',iconSize:[26,26]})}).addTo(ln)}}}
+    L.marker(w.ll[i],{nr:w.nr,interactive:false,icon:L.divIcon({html:s,className:'',iconSize:[26,26]})}).addTo(ln)}}}
  nummern()}
-const nummern=()=>{map.getZoom()>=13.75?ln.addTo(map):ln.remove();map.getZoom()>=15?lb.addTo(map):lb.remove()};map.on('zoomend',nummern);
+// Nummern sind immer da; nur doppelte derselben Piste weichen, wenn sie sich mit anderen ueberdecken
+function entzerren(){const M=ln.getLayers(),da=[],erste=new Set(),spaet=[],k=map.getZoom()<15.5?19:26;
+ const pt=m=>map.project(m.getLatLng()),setz=(m,an)=>{const e=m.getElement();if(e)e.style.display=an?'':'none';if(an)da.push(pt(m))};
+ for(const m of M)if(!m.options.nr)setz(m,true);
+ for(const m of M)if(m.options.nr){if(erste.has(m.options.nr))spaet.push(m);else{erste.add(m.options.nr);setz(m,true)}}
+ for(const m of spaet){const p=pt(m);setz(m,!da.some(q=>q.distanceTo(p)<k))}}
+const nummern=()=>{entzerren();map.getZoom()>=15?lb.addTo(map):lb.remove()};map.on('zoomend',nummern);
 function stand(t){$('stand').textContent=wege.length?`${wege.filter(w=>!w.lift).length} Pistenabschnitte und ${wege.filter(w=>w.lift).length} Lifte gespeichert, Stand ${new Date(t).toLocaleDateString('de-DE')}.`:'Noch keine Pistendaten gespeichert.'}
 let laedt=false;
 async function laden(erzwingen){
