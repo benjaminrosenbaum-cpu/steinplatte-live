@@ -1,8 +1,9 @@
-// Macht die App ohne Netz nutzbar: App-Dateien und bereits angesehene Kartenkacheln
-const APP='app-v2',KACHELN='kacheln-v1';
-self.addEventListener('install',e=>{e.waitUntil(caches.open(APP).then(c=>c.addAll(['./','manifest.webmanifest','icon.png','kacheln.json'])));self.skipWaiting()});
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+// App-Dateien sofort aus dem Speicher (Aktualisierung im Hintergrund), Winterbild nur einmal laden
+const APP='app-v3',BILD='winter-v2',KACHELN='kacheln-v1';
+self.addEventListener('install',e=>{e.waitUntil(caches.open(APP).then(c=>c.addAll(['./','manifest.webmanifest','icon.png','kacheln.json'].map(u=>new Request(u,{cache:'reload'})))));self.skipWaiting()});
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('app-')&&x!==APP).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+const zuerst=(name,rq,merken)=>caches.open(name).then(async c=>{const h=await c.match(rq);if(h)return h;const r=await fetch(rq);if(merken&&r.ok)c.put(rq,r.clone());return r});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET')return;
- if(u.hostname==='tile.openstreetmap.org')e.respondWith(caches.open(KACHELN).then(async c=>{const h=await c.match(e.request);if(h)return h;const r=await fetch(e.request);if(r.ok)c.put(e.request,r.clone());return r}));
- else if(u.pathname.includes('/karte/'))e.respondWith(caches.open('winter-v1').then(async c=>{const h=await c.match(e.request);if(h)return h;return fetch(e.request)}));
- else if(u.origin===location.origin)e.respondWith(fetch(e.request).then(r=>{if(r.ok){const k=r.clone();caches.open(APP).then(c=>c.put(e.request,k))}return r}).catch(()=>caches.match(e.request,{ignoreSearch:true}).then(r=>r||caches.match('./'))))});
+ if(u.hostname==='tile.openstreetmap.org')e.respondWith(zuerst(KACHELN,e.request,true));
+ else if(u.origin===location.origin&&u.pathname.includes('/bild/'))e.respondWith(zuerst(BILD,e.request,true));
+ else if(u.origin===location.origin&&u.pathname.startsWith(new URL('./',location).pathname))e.respondWith(caches.open(APP).then(async c=>{const h=await c.match(e.request,{ignoreSearch:true}),n=fetch(e.request,{cache:'no-cache'}).then(r=>{if(r.ok&&!u.search)c.put(e.request,r.clone());return r});if(h){n.catch(()=>{});return h}return n.catch(()=>c.match('./'))}))});
