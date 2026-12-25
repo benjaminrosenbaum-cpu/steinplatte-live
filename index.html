@@ -749,7 +749,7 @@ body.hell,body.hell #map{background:#e3ecf4}
  <h3>GPS-Daten</h3><p>Hast du mit einer anderen App oder Uhr aufgezeichnet? Lies die GPX-Datei ein, dann werden die Abfahrten daraus erkannt. Deine GPS-Daten bleiben auf diesem Handy.</p><input type="file" id="gpxf" hidden><button class="breit" id="gpxb">GPX-Datei auswerten</button><button class="breit" id="gpx" hidden>Spur dieses Tages als GPX sichern</button><p id="gpxs" hidden></p>
  <button class="breit" id="weg" hidden>Karten anderer Gebiete vom Handy löschen</button><button class="breit" id="neu">Pistendaten neu laden</button><button class="breit" id="demo">Probefahrt ohne GPS</button><button class="breit" id="leer">Heutige GPS-Spur löschen</button>
  <p>Pistenverlauf und Nummern stammen aus OpenStreetMap (© OpenStreetMap-Mitwirkende). Die Bäume stehen dort, wo das Luftbild Wald zeigt, sind aber gezeichnet und größer als in echt. Das Winterbild ist aus echten Luftbildern (basemap.at, Bayerische Vermessungsverwaltung, CC BY 4.0) und Höhendaten (Mapzen Terrain Tiles, data.gv.at) berechnet. Der Schnee zeigt nicht die aktuelle Schneelage. Außerhalb der Steinplatte berechnet dein Handy das Winterbild selbst; jenseits der Grenze fehlt das Luftbild. Einen Liftstatus gibt es nur für die Steinplatte, von der Bergbahn dort. Ob eine Piste offen oder gesperrt ist, zeigt die App nicht. Es gelten die Schilder vor Ort.</p>
- <p>Version 15</p>
+ <p>Version 16</p>
  <button class="breit" id="zu">Zurück zur Karte</button></section>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -889,6 +889,7 @@ const lager=(()=>{const nm=k=>new URL(`daten/${G.id}/${k}.json`,location.href.sp
 // Leaflet rundet Linienpunkte auf ganze Pixel, das macht Kurven zittrig: hier ungerundet
 L.Polyline.include({_projectLatlngs(l,res,b){if(l[0]instanceof L.LatLng){const o=this._map.getPixelOrigin(),r=l.map(p=>{const q=this._map.project(p);q.x-=o.x;q.y-=o.y;b.extend(q);return q});res.push(r)}else l.forEach(x=>this._projectLatlngs(x,res,b))}});
 const map=L.map('map',{zoomControl:false,attributionControl:false,minZoom:ST?12:9,maxZoom:18,zoomSnap:0,fadeAnimation:false,maxBoundsViscosity:1,bounceAtZoomLimits:false}).setView(ST?[47.6175,12.572]:[LA0,LO0],ST?14:12.5);
+map._panInsideMaxBounds=function(){if(!this._enforcingBounds)this.panInsideBounds(this.options.maxBounds,{animate:false})}; // sonst verschiebt eine Restanimation den Startausschnitt
 L.control.attribution({position:'topleft',prefix:false}).addTo(map);
 for(const[n,z]of[['grund',190],['haeuser',330],['pisten',410],['lifte',415]])map.createPane(n).style.zIndex=z;
 map.getPane('pisten').style.opacity=.72;
