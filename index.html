@@ -671,10 +671,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
 html,body{margin:0;height:100%;overflow:hidden;font:16px/1.4 system-ui,-apple-system,Roboto,sans-serif;color:#12313f}
 body{display:flex;flex-direction:column;background:#12313f}
 #map{flex:1;min-height:0;background:#e9f0f2}
-.leaflet-tile-pane{filter:saturate(.45) brightness(1.06)}
+.grau{filter:saturate(.45) brightness(1.06)}.leaflet-control-layers-toggle{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2312313f' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5'/%3E%3C/svg%3E")!important;background-size:26px!important}.leaflet-control-layers{font-size:15px}.leaflet-control-layers label{padding:5px 2px}
+.lift{white-space:nowrap;font:600 12px system-ui;color:#2b1a52;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff}
 .leaflet-control-attribution{font-size:11px}
 .nr{display:grid;place-items:center;border-radius:50%;color:#fff;font:700 12px system-ui;border:2px solid #fff;box-shadow:0 1px 3px #0006}
-.ich svg{display:block;overflow:visible}
+.ich svg{display:block;overflow:visible;transition:transform .18s linear;filter:drop-shadow(0 2px 3px #0008)}.ich path{fill:#ff2e7e;stroke:#fff}.ich .offen path{fill:#fff;stroke:#ff2e7e}
 #panel{--c:#12313f;background:var(--c);color:#fff;padding:14px 16px calc(14px + env(safe-area-inset-bottom));transition:background .3s}
 #jetzt{display:flex;gap:14px;align-items:center;min-height:84px}
 #schild{flex:none;min-width:80px;height:80px;padding:0 10px;border-radius:40px;background:#fff;color:var(--c);display:grid;place-items:center;font-size:40px;font-weight:800;line-height:1}
@@ -690,7 +691,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffd23f;outline-offset:2p
 #blatt.auf{display:block}
 #blatt h2{font-size:24px;margin:0 0 6px}#blatt h3{font-size:18px;margin:26px 0 6px}
 #liste div{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #d5dfe3}
-#liste i{flex:none;width:14px;height:14px;border-radius:50%}
+#liste i{flex:none;width:36px;height:36px;border-radius:50%;color:#fff;font:700 15px system-ui;display:grid;place-items:center}#liste small{display:block;color:#456;font-size:14px}#tagwahl{font:600 16px system-ui;min-height:48px;width:100%;padding:0 10px;border:1px solid #9fb2ba;border-radius:10px;background:#fff;color:#12313f}#offline{height:8px;background:#d5dfe3;border-radius:4px;overflow:hidden}#offline b{display:block;height:100%;width:0;background:#0a5fd1}[hidden]{display:none!important}
 #liste span{flex:1}#liste time{font-variant-numeric:tabular-nums;color:#456}
 #blatt button{background:#12313f;color:#fff;width:100%;margin-top:10px}
 .tel{display:flex;align-items:center;background:#c81420;color:#fff;text-decoration:none;margin-top:8px}
@@ -703,13 +704,13 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffd23f;outline-offset:2p
  <div id="werte"><span><b id="v">–</b> km/h</span><span><b id="h">–</b> m Höhe</span><span>± <b id="g">–</b> m</span></div>
  <div id="knoepfe"><button id="start">GPS starten</button><button id="tag">Mein Tag</button></div>
 </section>
-<section id="blatt"><h2>Mein Tag</h2><p id="summe"></p><div id="liste"></div>
+<section id="blatt"><h2>Mein Tag</h2><select id="tagwahl" aria-label="Tag wählen"></select><p id="summe"></p><div id="liste"></div>
  <h3>Notfall</h3>
- <a class="tel" href="tel:+435353533055">Pistenrettung Steinplatte: +43 5353 5330-55</a>
+ <a class="tel" href="tel:+435353533055">Pistenrettung: <span style="white-space:nowrap;margin-left:6px">+43 5353 5330-55</span></a>
  <a class="tel" href="tel:112">Notruf: 112</a>
- <h3>Karte</h3><p id="stand"></p>
+ <h3>Karte</h3><p id="stand"></p><p id="kstand">Winterbild wird für offline vorbereitet …</p><div id="offline"><b></b></div>
  <button id="neu">Pistendaten neu laden</button><button id="demo">Probefahrt ohne GPS</button><button id="leer">Heutige Liste löschen</button>
- <p>Pistenverlauf und Nummern stammen aus OpenStreetMap (© OpenStreetMap-Mitwirkende). Ob eine Piste offen oder gesperrt ist, zeigt die App nicht. Es gelten die Schilder vor Ort.</p>
+ <p>Pistenverlauf und Nummern stammen aus OpenStreetMap (© OpenStreetMap-Mitwirkende). Das Winterbild ist aus echten Luftbildern (basemap.at, Bayerische Vermessungsverwaltung, CC BY 4.0) und Höhendaten (Mapzen Terrain Tiles, data.gv.at) berechnet. Der Schnee zeigt nicht die aktuelle Schneelage. Ob eine Piste offen oder gesperrt ist, zeigt die App nicht. Es gelten die Schilder vor Ort.</p>
  <button id="zu">Zurück zur Karte</button></section>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -723,14 +724,19 @@ const $=i=>document.getElementById(i);
 const BOX=[47.575,12.535,47.672,12.625];
 const SERVER=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 const LIFTE='gondola|cable_car|mixed_lift|chair_lift|drag_lift|t-bar|j-bar|platter|rope_tow|magic_carpet';
-const ART={novice:['#0a5fd1','Blaue Piste, sehr leicht'],easy:['#0a5fd1','Blaue Piste, leicht'],intermediate:['#cf1526','Rote Piste, mittel'],advanced:['#111','Schwarze Piste, schwer'],expert:['#111','Schwarze Piste, sehr schwer'],freeride:['#b34a00','Skiroute, nicht präpariert']};
+const ART={novice:['#0a5fd1','Blaue Piste, sehr leicht'],easy:['#0a5fd1','Blaue Piste, leicht'],intermediate:['#cf1526','Rote Piste, mittel'],advanced:['#111','Schwarze Piste, schwer'],expert:['#111','Schwarze Piste, sehr schwer'],freeride:['#cf1526','Skiroute, nicht präpariert']};
 const LIFTC='#4a2f7a',GRAU='#5b6b73',BASIS='#12313f';
-const mem={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const mem={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
 
 // ---------- Karte ----------
-const map=L.map('map',{zoomControl:false,preferCanvas:true}).setView([47.6175,12.577],14);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,maxNativeZoom:18,crossOrigin:true,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
-const lp=L.layerGroup().addTo(map),ln=L.layerGroup().addTo(map);
+// Leaflet rundet Linienpunkte auf ganze Pixel, das macht Kurven zittrig: hier ungerundet
+L.Polyline.include({_projectLatlngs(l,res,b){if(l[0]instanceof L.LatLng){const o=this._map.getPixelOrigin(),r=l.map(p=>{const q=this._map.project(p);q.x-=o.x;q.y-=o.y;b.extend(q);return q});res.push(r)}else l.forEach(x=>this._projectLatlngs(x,res,b))}});
+const map=L.map('map',{zoomControl:false,preferCanvas:true,maxZoom:18,minZoom:11}).setView([47.6175,12.577],14);
+const strasse=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,className:'grau',crossOrigin:true,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
+const winter=L.layerGroup([L.tileLayer(strasse._url,{maxZoom:18,className:'grau',crossOrigin:true,attribution:strasse.options.attribution}),
+ L.tileLayer('karte/{z}/{x}/{y}.webp',{minZoom:11,maxZoom:18,minNativeZoom:13,maxNativeZoom:16,bounds:[[47.58332,12.54277],[47.67606,12.59770]],zIndex:2,attribution:'Luftbild: <a href="https://basemap.at">basemap.at</a>, <a href="https://geodaten.bayern.de">Bayerische Vermessungsverwaltung</a> (CC BY 4.0, bearbeitet)'})]).addTo(map);
+L.control.layers({'Winterbild':winter,'Straßenkarte':strasse},null,{position:'topright'}).addTo(map);map.attributionControl.setPrefix(false);
+const lp=L.layerGroup().addTo(map),ln=L.layerGroup().addTo(map),lb=L.layerGroup();
 let wege=[],aktuell=null,hell=null;
 
 // ---------- Geometrie in Metern ----------
@@ -756,18 +762,39 @@ function lesen(el){const out=[];
   const [farbe,art]=lift?[LIFTC,'Lift']:ART[t['piste:difficulty']]||[GRAU,'Schwierigkeit unbekannt'];
   const titel=lift?(name||'Lift'):nr?'Piste '+nr:name||'Piste ohne Nummer';
   out.push({id:e.id,lift,nr,name:nr&&!lift?name:'',titel,farbe,art,route:t['piste:difficulty']==='freeride',ll:g.map(p=>[p.lat,p.lon]),m:g.map(p=>xy(p.lat,p.lon))})}
+ // Abschnitte ohne Schwierigkeit: vom gleich nummerierten, sonst vom deckungsgleichen Nachbarn
+ for(const w of out)if(!w.lift&&w.farbe===GRAU){
+  const da=out.filter(o=>!o.lift&&o.farbe!==GRAU),q=da.find(o=>w.nr&&o.nr===w.nr)||da.map(o=>({o,d:w.m.reduce((a,p)=>a+naechster(o,p).d,0)/w.m.length})).filter(x=>x.d<30).sort((a,b)=>a.d-b.d)[0]?.o;
+  if(q){w.farbe=q.farbe;w.art=q.art;w.route=q.route}}
  return out}
-function zeichnen(){lp.clearLayers();ln.clearLayers();const da=[];
- for(const w of wege){
-  if(!w.lift)L.polyline(w.ll,{color:'#fff',weight:8,opacity:.9,interactive:false}).addTo(lp);
-  const l=L.polyline(w.ll,{color:w.farbe,weight:w.lift?2.5:5,dashArray:w.lift?'7 5':w.route?'8 8':null}).addTo(lp);
+// Zentripetale Catmull-Rom-Kurve: runde Boegen, die durch jeden Originalpunkt laufen
+function rund(w,alle){const P=w.ll.filter((p,i,a)=>!i||p[0]!==a[i-1][0]||p[1]!==a[i-1][1]);if(P.length<2)return P;
+ const gl=(a,b)=>Math.abs(a[0]-b[0])<1e-7&&Math.abs(a[1]-b[1])<1e-7;
+ const weiter=(e,vor)=>{let best=null; // am Ende tangential in den Anschlussweg laufen
+  for(const o of alle){if(o===w||o.lift)continue;const n=o.ll.length;for(const [x,y]of[[0,1],[n-1,n-2]])if(gl(o.ll[x],e)){
+   const u=[e[0]-vor[0],(e[1]-vor[1])*.674],v=[o.ll[y][0]-e[0],(o.ll[y][1]-e[1])*.674],c=(u[0]*v[0]+u[1]*v[1])/(Math.hypot(...u)*Math.hypot(...v)||1);
+   if(c>.5&&(!best||c>best.c))best={c,p:o.ll[y]}}}
+  return best?best.p:[2*e[0]-vor[0],2*e[1]-vor[1]]};
+ const K=gl(P[0],P.at(-1))&&P.length>3,Q=K?[P.at(-2),...P,P[1]]:[weiter(P[0],P[1]),...P,weiter(P.at(-1),P.at(-2))],out=[P[0]];
+ const dt=(a,b)=>Math.max(1e-6,Math.sqrt(Math.hypot(a[0]-b[0],(a[1]-b[1])*.674)));
+ for(let i=1;i<Q.length-2;i++){const[a,b,c,d]=[Q[i-1],Q[i],Q[i+1],Q[i+2]],t1=dt(a,b),t2=t1+dt(b,c),t3=t2+dt(c,d),n=Math.max(4,Math.min(24,Math.round(Math.hypot((c[0]-b[0])*KY,(c[1]-b[1])*KX)/5)));
+  for(let k=1;k<=n;k++){const t=t1+(t2-t1)*k/n,m=(p,q,s,e)=>[0,1].map(j=>((e-t)*p[j]+(t-s)*q[j])/(e-s)),A=m(a,b,0,t1),B=m(b,c,t1,t2),C=m(c,d,t2,t3),D=m(A,B,0,t2),E=m(B,C,t1,t3);out.push(m(D,E,t1,t2))}}
+ return out}
+function zeichnen(){lp.clearLayers();ln.clearLayers();lb.clearLayers();const da=[];
+ const stil={lineCap:'round',lineJoin:'round',smoothFactor:.4};
+ for(const w of wege)w.kurve=w.lift?w.ll:rund(w,wege);
+ const reihe=[...wege].sort((a,b)=>a.lift-b.lift);
+ for(const w of reihe)if(!w.lift)L.polyline(w.kurve,{...stil,color:'#fff',weight:w.route?7:10,opacity:.95,interactive:false}).addTo(lp);
+ for(const w of reihe){
+  const l=L.polyline(w.kurve,{...stil,color:w.farbe,weight:w.lift?2.5:w.route?4:6,dashArray:w.lift?'1 7':w.route?'2 9':null}).addTo(lp);
+  if(w.lift){L.polyline(w.ll,{...stil,color:w.farbe,weight:1.3,interactive:false}).addTo(lp);if(w.titel!=='Lift'){const k=document.createElement('div');k.className='lift';k.textContent=w.titel;const a=w.ll[0],b=w.ll.at(-1);L.marker([(a[0]+b[0])/2,(a[1]+b[1])/2],{interactive:false,icon:L.divIcon({html:k,className:'',iconSize:null,iconAnchor:[-6,8]})}).addTo(lb)}}
   const d=document.createElement('div');d.textContent=[w.titel,w.name,w.art].filter(Boolean).join(' · ');l.bindPopup(d);
   if(w.nr&&!w.lift){const i=w.m.length>>1,p=w.m[i];
    if(!da.some(x=>x[0]===w.nr&&Math.hypot(x[1]-p[0],x[2]-p[1])<600)){da.push([w.nr,...p]);
     const s=document.createElement('div');s.className='nr';s.style.cssText='width:26px;height:26px;background:'+w.farbe;s.textContent=w.nr;
     L.marker(w.ll[i],{interactive:false,icon:L.divIcon({html:s,className:'',iconSize:[26,26]})}).addTo(ln)}}}
  nummern()}
-const nummern=()=>map.getZoom()>=14?ln.addTo(map):ln.remove();map.on('zoomend',nummern);
+const nummern=()=>{map.getZoom()>=14?ln.addTo(map):ln.remove();map.getZoom()>=15?lb.addTo(map):lb.remove()};map.on('zoomend',nummern);
 function stand(t){$('stand').textContent=wege.length?`${wege.filter(w=>!w.lift).length} Pistenabschnitte und ${wege.filter(w=>w.lift).length} Lifte gespeichert, Stand ${new Date(t).toLocaleDateString('de-DE')}.`:'Noch keine Pistendaten gespeichert.'}
 let laedt=false;
 async function laden(erzwingen){
@@ -821,47 +848,83 @@ function erkennen(f){
  return{kurs,nah}}
 
 // ---------- Anzeige ----------
-let punkt=null,kreis=null;
+let punkt=null,kreis=null,fahrt=null,letzterKurs=null,kompass=null,dreh=0;
+// In Fahrt zeigt der Pfeil die Fahrtrichtung, im Stehen die Blickrichtung laut Kompass
+function pfeil(){const p=punkt?.getElement()?.querySelector('svg');if(!p)return;const z=fahrt??kompass??letzterKurs;p.classList.toggle('offen',z==null);
+ if(z!=null){dreh+=((z-dreh)%360+540)%360-180;p.style.transform=`rotate(${dreh.toFixed(1)}deg)`}}
+let bild=0;
+function richtung(e){let k=null;const o=screen.orientation?.angle??window.orientation??0;
+ if(typeof e.webkitCompassHeading==='number'&&e.webkitCompassHeading>=0)k=e.webkitCompassHeading;
+ else if(e.absolute&&e.alpha!=null){const g=Math.PI/180,a=e.alpha*g,b=(e.beta||0)*g,c=(e.gamma||0)*g; // funktioniert flach und aufrecht gehalten
+  const oben=[-Math.cos(b)*Math.sin(a),Math.cos(b)*Math.cos(a)],rechts=[Math.cos(a)*Math.cos(c)-Math.sin(a)*Math.sin(b)*Math.sin(c),Math.sin(a)*Math.cos(c)+Math.cos(a)*Math.sin(b)*Math.sin(c)],hinten=[-Math.cos(a)*Math.sin(c)-Math.sin(a)*Math.sin(b)*Math.cos(c),-Math.sin(a)*Math.sin(c)+Math.cos(a)*Math.sin(b)*Math.cos(c)];
+  const w=o*g,v=[0,1].map(i=>oben[i]*Math.cos(w)+rechts[i]*Math.sin(w)+hinten[i]);if(Math.hypot(...v)<.15)return;kompass=(Math.atan2(v[0],v[1])/g+360)%360;return los()}
+ if(k==null)return;kompass=(k+o+360)%360;los()}
+function los(){if(!bild)bild=requestAnimationFrame(()=>{bild=0;pfeil()})}
+let kompassAn=false;
+async function kompassStart(){if(kompassAn)return;kompassAn=true;try{if(window.DeviceOrientationEvent?.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')return}catch{return}
+ addEventListener('deviceorientationabsolute',richtung);addEventListener('deviceorientation',richtung)}
 function zeigen(f,r){
  $('v').textContent=f.v==null?'–':Math.round(f.v*3.6);$('h').textContent=f.alt==null?'–':Math.round(f.alt);$('g').textContent=f.acc==null?'–':Math.round(f.acc);
- const pos=[f.la,f.lo],dreh=r.kurs;
- const svg=`<svg width="34" height="34" viewBox="-17 -17 34 34"><g ${dreh==null?'':`transform="rotate(${dreh.toFixed(0)})"`}>${dreh==null?'<circle r="10" fill="#ff2e7e" stroke="#fff" stroke-width="4"/>':'<path d="M0-15 11 12 0 6-11 12Z" fill="#ff2e7e" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>'}</g></svg>`;
- const icon=L.divIcon({html:svg,className:'ich',iconSize:[34,34]});
- if(!punkt){punkt=L.marker(pos,{icon,zIndexOffset:1000}).addTo(map);kreis=L.circle(pos,{radius:f.acc||5,weight:1,color:'#ff2e7e',fillOpacity:.1,interactive:false}).addTo(map);map.setView(pos,16)}
- else{punkt.setLatLng(pos).setIcon(icon);kreis.setLatLng(pos).setRadius(f.acc||5);if(folgen)map.panTo(pos,{animate:!demo})}
+ const pos=[f.la,f.lo];
+ if(!punkt){const icon=L.divIcon({html:'<svg width="44" height="44" viewBox="-22 -22 44 44"><path d="M0-19 14 15 0 7-14 15Z" stroke-width="3.5" stroke-linejoin="round"/></svg>',className:'ich',iconSize:[44,44]});
+  punkt=L.marker(pos,{icon,zIndexOffset:1000}).addTo(map);kreis=L.circle(pos,{radius:f.acc||5,weight:1,color:'#ff2e7e',fillOpacity:.1,interactive:false}).addTo(map);map.setView(pos,16)}
+ else{punkt.setLatLng(pos);kreis.setLatLng(pos).setRadius(f.acc||5);if(folgen)map.panTo(pos,{animate:!demo})}
+ fahrt=r.kurs!=null&&f.v>2.5?r.kurs:null;if(r.kurs!=null)letzterKurs=r.kurs;pfeil();
  let c=BASIS,s='–',t,u;
  if(!wege.length){t='Pistendaten fehlen';u='Einmal mit Internet öffnen, dann klappt es auch ohne Netz.'}
- else if(aktuell){const w=aktuell;c=w.farbe;s=w.lift?'Lift':w.nr||'?';t=w.titel;u=w.lift?'Du bist im Lift':[w.name,w.art].filter(Boolean).join(' · ')}
+ else if(aktuell){const w=aktuell;c=w.farbe;s=w.lift?'Lift':w.nr||'Piste';t=w.titel;u=w.lift?'Du bist im Lift':[w.name,w.art].filter(Boolean).join(' · ')}
  else if(r.nah&&r.nah.d>5000){t='Nicht an der Steinplatte';u=`Rund ${Math.round(r.nah.d/1000)} km bis zur nächsten Piste`}
  else{t='Neben der Piste';u=r.nah?`${r.nah.w.titel} ist ${Math.round(r.nah.d/10)*10} m entfernt`:''}
  if(f.acc>60)u+=' (GPS gerade ungenau)';
  $('panel').style.setProperty('--c',c);$('schild').textContent=s;$('schild').className=s.length>2?'klein':'';
  if($('titel').textContent!==t)$('titel').textContent=t;$('unter').textContent=u;
  if(hell){hell.remove();hell=null}
- if(aktuell)hell=L.polyline(aktuell.ll,{color:'#ffd23f',weight:13,opacity:.65,interactive:false}).addTo(map).bringToBack()}
+ if(aktuell)hell=L.polyline(aktuell.kurve,{lineCap:'round',lineJoin:'round',smoothFactor:.4,color:'#ffd23f',weight:18,opacity:.75,interactive:false}).addTo(map).bringToBack()}
 
 // ---------- Tagesliste ----------
-const heute=()=>{const d=new Date();return`sp_${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
-let log=mem.get(heute())||[];
-function merken(f){if(demo||!aktuell)return;const l=log.at(-1),n=aktuell;
- if(l&&l.n===n.titel&&f.t-l.b<120000){l.b=f.t;l.v=Math.max(l.v,f.v||0)}
- else{if(l&&l.b-l.a<12000)log.pop();log.push({n:n.titel,c:n.farbe,l:n.lift,a:f.t,b:f.t,v:f.v||0})}
- mem.set(heute(),log)}
-function liste(){const L0=$('liste');L0.textContent='';
- const p=log.filter(x=>!x.l);
- $('summe').textContent=log.length?`Pisten: ${p.length}, Liftfahrten: ${log.length-p.length}, schnellster Wert ${Math.round(Math.max(0,...p.map(x=>x.v))*3.6)} km/h`:'Noch nichts aufgezeichnet. Starte das GPS, dann trägt die App jede Piste und jeden Lift hier ein.';
- for(const x of[...log].reverse()){const d=document.createElement('div'),i=document.createElement('i'),s=document.createElement('span'),t=document.createElement('time');
-  i.style.background=x.c;s.textContent=x.n;const z=a=>new Date(a).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});t.textContent=z(x.a)+'–'+z(x.b);d.append(i,s,t);L0.append(d)}}
+const schluessel=d=>`sp_${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`,heute=()=>schluessel(new Date());
+let tag=heute(),log=mem.get(tag)||[];
+function merken(f,vor){if(demo)return;
+ if(heute()!==tag){tag=heute();log=mem.get(tag)||[]}
+ if(!aktuell)return;const n=aktuell,dt=vor?(f.t-vor.t)/1000:0;let l=log.at(-1);
+ if(!(l&&l.n===n.titel&&f.t-l.b<120000)){
+  if(l&&l.b-l.a<12000){log.pop();l=log.at(-1)} // kurzes Queren einer anderen Piste zaehlt nicht
+  if(!(l&&l.n===n.titel&&f.t-l.b<120000)){l={n:n.titel,nr:n.nr,c:n.farbe,l:n.lift,a:f.t,b:f.t,v:0,d:0,h0:f.alt,h1:f.alt};log.push(l)}}
+ l.b=f.t;if(f.v!=null){l.v=Math.max(l.v,f.v);if(f.v>.7&&dt>0&&dt<=6)l.d=(l.d||0)+f.v*dt}
+ if(f.alt!=null){l.h1=f.alt;if(l.h0==null)l.h0=f.alt}
+ if(!mem.set(tag,log))$('unter').textContent='Achtung: Der Handyspeicher ist voll, die Abfahrt wird nicht gespeichert.'}
+function tage(){const w=$('tagwahl'),alt=w.value,k=[];try{for(let i=0;i<localStorage.length;i++){const x=localStorage.key(i);if(/^sp_\d+-\d+-\d+$/.test(x)&&x!==tag)k.push(x)}}catch{}
+ const d=x=>new Date(...x.slice(3).split('-').map((n,i)=>i===1?n-1:+n));k.sort((a,b)=>d(b)-d(a));w.textContent='';
+ for(const x of[tag,...k]){const o=document.createElement('option');o.value=x;o.textContent=x===tag?'Heute':d(x).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});w.append(o)}
+ if([tag,...k].includes(alt))w.value=alt}
+function liste(){tage();const L0=$('liste'),wahl=$('tagwahl').value,D=(wahl===tag?log:mem.get(wahl)||[]).filter((x,i,a)=>x.b-x.a>=12000||(i===a.length-1&&wahl===tag));L0.textContent='';
+ const p=D.filter(x=>!x.l);let ab=0,war=true,zeit=0;for(const x of D){if(x.l)war=true;else{if(war||x.a-zeit>12e5)ab++;war=false}zeit=x.b}
+ const km=p.reduce((a,x)=>a+(x.d||0),0)/1000,de=(n,s)=>n.toLocaleString('de-DE',{minimumFractionDigits:s,maximumFractionDigits:s});
+ $('summe').textContent=D.length?`Abfahrten: ${ab}, Liftfahrten: ${D.length-p.length}, Pistenstrecke: ${de(km,1)} km, Höchsttempo: ${Math.round(Math.max(0,...p.map(x=>x.v))*3.6)} km/h`:'Noch nichts aufgezeichnet. Starte das GPS, dann trägt die App jede Piste und jeden Lift hier ein.';
+ $('leer').hidden=wahl!==tag;
+ for(const x of[...D].reverse()){const e=document.createElement('div'),i=document.createElement('i'),s=document.createElement('span'),k=document.createElement('small'),t=document.createElement('time');
+  i.style.background=x.c;i.textContent=x.l?'↑':x.nr||(x.n.match(/^Piste (\d+\w?)$/)||[])[1]||'';s.textContent=x.n;const z=a=>new Date(a).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+  k.textContent=[x.d?de(x.d/1000,1)+' km':'',!x.l&&x.v?'bis '+Math.round(x.v*3.6)+' km/h':'',x.h0!=null&&Math.abs(x.h1-x.h0)>=10?Math.round(Math.abs(x.h1-x.h0))+(x.l?' m hinauf':' m hinab'):''].filter(Boolean).join(' · ');
+  t.textContent=z(x.a)+'–'+z(x.b);s.append(k);e.append(i,s,t);L0.append(e)}}
 
 // ---------- GPS ----------
 let watch=null,sperre=null,letzte=null;
-function messung(f){
- if(f.v==null&&letzte&&f.t>letzte.t){const a=xy(f.la,f.lo),b=xy(letzte.la,letzte.lo);f.v=Math.hypot(a[0]-b[0],a[1]-b[1])/((f.t-letzte.t)/1000)}
- letzte=f;const r=erkennen(f);zeigen(f,r);merken(f)}
+let tempo=[],bahn=[];
+// Geraetewert nehmen, sonst aus der Strecke der letzten Sekunden rechnen; Ausreisser verwerfen, Mittelwert aus drei
+function geschwindigkeit(f){const p=xy(f.la,f.lo);bahn.push({p,t:f.t,acc:f.acc||10});bahn=bahn.filter(b=>f.t-b.t<=8000);
+ let ab=null;const a=[...bahn].reverse().find(b=>f.t-b.t>=2900);
+ if(a){const d=Math.hypot(p[0]-a.p[0],p[1]-a.p[1]);ab=d<Math.max(3,.35*Math.max(a.acc,f.acc||10))?0:d/((f.t-a.t)/1000)}
+ let v=Number.isFinite(f.v)&&f.v>=0?f.v:null;if(v==null||(v===0&&ab>2))v=ab;
+ if(v==null||f.acc>50||v>45)return tempo.length&&f.t-tempo.at(-1).t<4000?mitte():null;
+ tempo.push({v,t:f.t});tempo=tempo.filter(x=>f.t-x.t<6000).slice(-3);return mitte()}
+const mitte=()=>{const s=tempo.map(x=>x.v).sort((a,b)=>a-b);return s.length===2?s[0]:s[s.length>>1]};
+let empfang=0;
+function messung(f){if(letzte&&f.t<=letzte.t)return;empfang=Date.now();f.v=geschwindigkeit(f);const vor=letzte;letzte=f;const r=erkennen(f);zeigen(f,r);merken(f,vor)}
+setInterval(()=>{if(laeuft&&empfang&&Date.now()-empfang>12000){$('v').textContent='–';tempo=[];bahn=[]}},2000);
 async function wach(){try{sperre=await navigator.wakeLock.request('screen')}catch{}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&laeuft)wach()});
 function start(){
- demoAus();
+ demoAus();kompassStart();
  if(laeuft){folgen=true;$('start').textContent='Folgt dir';if(letzte)map.setView([letzte.la,letzte.lo],Math.max(map.getZoom(),16));return}
  if(!window.isSecureContext||!navigator.geolocation){$('titel').textContent='GPS hier nicht möglich';$('unter').textContent='Die App muss über eine https-Adresse geöffnet werden, nicht als Datei.';return}
  laeuft=true;$('titel').textContent='Suche GPS …';$('unter').textContent='Bitte den Standort erlauben.';$('start').textContent='Folgt dir';wach();
@@ -872,7 +935,7 @@ map.on('dragstart',()=>{if(laeuft||demo){folgen=false;$('start').textContent='Zu
 $('start').onclick=start;
 
 // ---------- Probefahrt ----------
-function zurueck(){spur=[];aktuell=null;kand=null;kandN=0;letzte=null;if(punkt){punkt.remove();kreis.remove();punkt=kreis=null}if(hell){hell.remove();hell=null}}
+function zurueck(){spur=[];tempo=[];bahn=[];fahrt=null;letzterKurs=null;aktuell=null;kand=null;kandN=0;letzte=null;if(punkt){punkt.remove();kreis.remove();punkt=kreis=null}if(hell){hell.remove();hell=null}}
 function demoAus(){if(!demo)return;clearInterval(demo);demo=null;zurueck();$('start').textContent='GPS starten'}
 function probe(){
  const lift=wege.find(w=>w.titel==='Steinplattenbahn')||wege.find(w=>w.lift),piste=wege.find(w=>w.titel==='Piste 3')||wege.find(w=>w.nr);
@@ -886,7 +949,7 @@ function probe(){
  let i=0;const t0=Date.now();window.__soll=null;
  demo=setInterval(()=>{const f=punkte[i];if(!f){demoAus();$('titel').textContent='Probefahrt beendet';$('unter').textContent='Tippe auf „GPS starten“ für deine echte Position.';return}
   window.__soll=f.soll;messung({...f,acc:8,t:t0+i*1000});i++},window.__tempo||120)}
-$('demo').onclick=probe;
+$('demo').onclick=probe;$('tagwahl').onchange=liste;
 
 $('tag').onclick=()=>{liste();$('blatt').classList.add('auf')};
 $('zu').onclick=()=>$('blatt').classList.remove('auf');
@@ -894,5 +957,12 @@ $('neu').onclick=()=>{$('stand').textContent='Wird geladen …';laden(true)};
 $('leer').onclick=e=>{const b=e.currentTarget;if(b.dataset.ok){log=[];mem.set(heute(),log);liste();delete b.dataset.ok;b.textContent='Heutige Liste löschen'}else{b.dataset.ok=1;b.textContent='Wirklich löschen? Nochmal tippen'}};
 stand(0);laden();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+// Winterbild komplett aufs Handy laden, damit es ohne Netz da ist
+async function offline(){const t=$('kstand'),b=$('offline').firstChild;if(!('caches'in window)){t.textContent='Dieser Browser kann das Winterbild nicht offline speichern.';return}
+ try{const l=await(await fetch('kacheln.json')).json(),c=await caches.open('winter-v1'),da=new Set((await c.keys()).map(r=>r.url));const fehlt=l.filter(u=>!da.has(new URL(u,location).href));let n=l.length-fehlt.length;
+  const z=()=>{b.style.width=100*n/l.length+'%';t.textContent=n===l.length?'Winterbild vollständig offline gespeichert.':`Winterbild wird offline gespeichert: ${Math.round(100*n/l.length)} %`};z();
+  await Promise.all(Array.from({length:6},async()=>{for(let u;u=fehlt.pop();){const r=await fetch(u);if(!r.ok)throw 0;await c.put(u,r);n++;z()}}));navigator.storage?.persist?.()}
+ catch{t.textContent='Winterbild ist noch nicht vollständig gespeichert. Mit Internet geht es automatisch weiter.';addEventListener('online',offline,{once:true})}}
+offline();
 }
 </script></body></html>
