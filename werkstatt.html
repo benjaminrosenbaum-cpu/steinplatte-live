@@ -1,4 +1,4 @@
-<!DOCTYPE html><meta charset="utf-8"><title>Werkstatt</title><style>body{margin:0;background:#fff}#f{position:relative;width:1920px;height:992px;overflow:hidden}img{position:absolute;display:block}</style><div id="f"></div><p id="s"></p><script>
+<!DOCTYPE html><meta charset="utf-8"><title>Werkstatt</title><style>html{overflow:hidden}body{margin:0;background:#fff}#s{position:absolute;top:992px;margin:0}#f{position:relative;width:1920px;height:992px;overflow:hidden}img{position:absolute;display:block}</style><div id="f"></div><p id="s"></p><script>
 const q=new URLSearchParams(location.search),c=+q.get('c'),r=+q.get('r'),f=document.getElementById('f'),A=[];
 const add=(src,x,y,w,h)=>A.push(new Promise(o=>{const i=new Image();let n=0;i.onload=()=>o(1);i.onerror=()=>{if(n++<3)setTimeout(()=>i.src=src+(src.includes('?')?'&':'?')+'n='+n,800);else o(0)};i.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;i.src=src;f.append(i)}));
 if(q.get('l')==='luft'){const X=35051*256+c*1920,Y=22871*256+r*992,m=40075016.68557849/256/65536,o=20037508.342789244;
