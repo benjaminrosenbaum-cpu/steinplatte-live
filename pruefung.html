@@ -1,7 +1,0 @@
-<!DOCTYPE html><meta charset="utf-8"><title>Prüfung</title><pre id="a">v4</pre><script>
-(async()=>{const s=t=>document.getElementById('a').textContent+='\n'+t;
-for(const u of ['https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/16/22889/35058.jpeg','https://s3.amazonaws.com/elevation-tiles-prod/terrarium/14/8764/5722.png']){
- try{const r=await fetch(u,{mode:'cors'}),b=await r.blob();s('fetch '+r.status+' '+r.type+' '+b.type+' '+b.size+' '+(await b.slice(0,150).text()).replace(/[^ -~]/g,'.'));const m=await createImageBitmap(b);s('bitmap '+m.width)}catch(e){s('fetch '+e)}
- await new Promise(o=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.drawImage(i,0,0);s('img lesbar '+[...g.getImageData(9,9,1,1).data])}catch(e){s('img '+e)}o()};i.onerror=()=>{s('img Fehler');o()};i.src=u+'?a'})}
-s('FERTIG')})()
-</script>
