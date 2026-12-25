@@ -748,8 +748,8 @@ body.hell,body.hell #map{background:#e3ecf4}
  <h3>Karte</h3><p id="stand"></p><p id="kstand">Winterbild wird für offline vorbereitet …</p><div id="offline"><b></b></div>
  <h3>GPS-Daten</h3><p>Hast du mit einer anderen App oder Uhr aufgezeichnet? Lies die GPX-Datei ein, dann werden die Abfahrten daraus erkannt. Deine GPS-Daten bleiben auf diesem Handy.</p><input type="file" id="gpxf" hidden><button class="breit" id="gpxb">GPX-Datei auswerten</button><button class="breit" id="gpx" hidden>Spur dieses Tages als GPX sichern</button><p id="gpxs" hidden></p>
  <button class="breit" id="weg" hidden>Karten anderer Gebiete vom Handy löschen</button><button class="breit" id="neu">Pistendaten neu laden</button><button class="breit" id="demo">Probefahrt ohne GPS</button><button class="breit" id="leer">Heutige GPS-Spur löschen</button>
- <p>Pistenverlauf und Nummern stammen aus OpenStreetMap (© OpenStreetMap-Mitwirkende). Die Bäume stehen dort, wo das Luftbild Wald zeigt, sind aber gezeichnet und größer als in echt. Das Winterbild ist aus echten Luftbildern (basemap.at, Bayerische Vermessungsverwaltung, CC BY 4.0) und Höhendaten (Mapzen Terrain Tiles, data.gv.at) berechnet. Der Schnee zeigt nicht die aktuelle Schneelage. Außerhalb der Steinplatte berechnet dein Handy das Winterbild selbst; jenseits der Grenze fehlt das Luftbild. Einen Liftstatus gibt es nur für die Steinplatte, von der Bergbahn dort. Ob eine Piste offen oder gesperrt ist, zeigt die App nicht. Es gelten die Schilder vor Ort.</p>
- <p>Version 16</p>
+ <p>Pistenverlauf und Nummern stammen aus OpenStreetMap (© OpenStreetMap-Mitwirkende). Die Bäume stehen dort, wo das Luftbild Wald zeigt, sind aber gezeichnet und größer als in echt. Das Winterbild ist aus echten Luftbildern (basemap.at, Bayerische Vermessungsverwaltung, CC BY 4.0) und Höhendaten (Mapzen Terrain Tiles, data.gv.at) berechnet. Der Schnee zeigt nicht die aktuelle Schneelage. Außerhalb der Steinplatte berechnet dein Handy das Winterbild selbst; jenseits der Grenze fehlt das Luftbild. Der Liftstatus wird tagsüber etwa alle 15 Minuten von den öffentlichen Seiten der Bergbahnen gelesen und kann sich verspäten. Ob eine Piste offen oder gesperrt ist, zeigt die App nicht. Es gelten die Schilder vor Ort.</p>
+ <p>Version 17</p>
  <button class="breit" id="zu">Zurück zur Karte</button></section>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -937,22 +937,37 @@ L.control.layers({'Winterbild':winter,'Straßenkarte':strasse},{'Meine Spur':spu
 const lp=L.layerGroup().addTo(map),ln=L.layerGroup().addTo(map),lb=L.layerGroup();
 // ---------- Liftstatus: Stand der Bergbahn, nach zwei Stunden gilt er als unbekannt ----------
 let ANLAGEN=!ST?[]:[['Gondelbahn Steinplatte','Waidring'],['Kammerkör','6er-Sessel'],['Steinplattenbahn','8er-Sessel'],['Kapellenbahn','8er-Sessel'],['Mösernbahn','4er-Sessel'],['Schwarzloferbahn','4er-Sessel'],['Plattenkogelbahn','6er-Sessel'],['Bäreckbahn','6er-Sessel'],['Scheiblbergbahn','6er-Sessel, Winklmoosalm'],['Roßalmbahn','4er-Sessel, Winklmoosalm'],['Roßalmlift','Schlepplift, Winklmoosalm'],['Kurvenlift','Schlepplift, Winklmoosalm'],['Gondelbahn Seegatterl','Winklmoosalmbahn, Reit im Winkl'],['Dorflift Waidring','Schlepplift im Ort']];
-const GRUEN='#0f8a45',ROT='#d0121f';let lstat=mem.get('sp_lifte'),lbild='';
-const frisch=()=>ST&&lstat&&Date.now()-Date.parse(lstat.stand)<72e5&&Date.parse(lstat.stand)-Date.now()<6e5;
-const offen=n=>frisch()&&n in lstat.lifte?lstat.lifte[n]:null;
+const GRUEN='#0f8a45',ROT='#d0121f';let lstat=mem.get(ST?'sp_lifte':'sp_lifte_'+G.id),lbild='',lquelle=null;
+const frisch=()=>lstat&&Date.now()-Date.parse(lstat.stand)<72e5&&Date.parse(lstat.stand)-Date.now()<6e5;
+const offen=n=>!frisch()?null:n in lstat.lifte?lstat.lifte[n]:zuordnung().get(n)?.o??null;
+// Namen der Bergbahn ("6-SB Bäreck") den Liften der Karte ("Bäreckbahn") zuordnen; bei Zweifel bleibt der Lift ohne Farbe
+const ROEM={i:1,ii:2,iii:3,iv:4,'1':1,'2':2,'3':3,'4':4},TYPW=new Set('bahn lift sesselbahn sessellift gondelbahn kabinenbahn kombibahn seilbahn umlaufbahn schlepplift tellerlift doppelsesselbahn doppelsessellift doppelschlepplift gondel sesselbahn teil sektion section neu eub sb ksb skb sk sl dsb dsl tl er mit haube bubble'.split(' '));
+function kern(s){let t=s.toLowerCase().replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\([^)]*\)/g,' ').replace(/,.*$/,'').replace(/x-?press/g,'express').replace(/\b\d+-?\s?(er|eub|sb|ksb|skb|sk|sl|cld|mgd|seater)\b(-?(sb|sesselbahn|gondelbahn|gondel|kabinenbahn))?/g,' ').split(/[^a-z0-9]+/).filter(Boolean),n='',art=/lift\b/i.test(s)?'l':/bahn\b/i.test(s)?'b':'';
+ if(t.length>1&&/^([a-z]?\d{1,3}[a-z]?|[a-z])$/.test(t[0])&&!(t[0]in ROEM&&t.length===2&&TYPW.has(t[1])))t.shift();
+ t=t.filter((x,i)=>{if(i&&x in ROEM){n=ROEM[x];return false}return!TYPW.has(x)}).map(x=>x.replace(/^(.{3,}?)(sesselbahn|gondelbahn|schlepplift|bahn|lift)$/,'$1'));return{k:t.join(''),t,n,art}}
+let zuM=null,zuFuer='';
+function zuordnung(){const osm=[...new Set(wege.filter(w=>w.lift&&w.titel!=='Lift').map(w=>w.titel))],key=(lstat?.stand||'')+osm.length;if(zuM&&zuFuer===key)return zuM;zuFuer=key;zuM=new Map();if(!lstat)return zuM;
+ const S=Object.entries(lstat.lifte).map(([n,o])=>({n,o,...kern(n)})).filter(x=>x.k);
+ for(const titel of osm){const a=kern(titel);if(!a.k)continue;let B=[],best=0;for(const b of S){if(a.n&&b.n&&a.n!==b.n)continue;let p=0;if(b.n===titel)p=10;else if(a.k===b.k)p=4;else{const[x,y]=a.t.length<=b.t.length?[a,b]:[b,a];if(x.k.length>=5&&x.t.every(w=>y.t.includes(w)))p=2}if(!p)continue;p+=(a.n===b.n?.6:0)+(a.art===b.art?.5:a.art&&b.art?-.3:0);if(p>best+.01){best=p;B=[b]}else if(Math.abs(p-best)<=.01)B.push(b)}
+  if(!B.length||(best<3&&B.length>1))continue;zuM.set(titel,{o:B.every(b=>b.o===B[0].o)?B[0].o:null,n:B.map(b=>b.n)})}
+ return zuM}
 const zeichen=o=>`<svg viewBox="0 0 24 24"><path d="${o==null?'M5 12h14':o?'m4 13 5 5L20 6':'M6 6l12 12M18 6 6 18'}"/></svg>`;
+const LSTAT='https://raw.githubusercontent.com/benjaminrosenbaum-cpu/steinplatte-live/liftstatus/';
 const LART={gondola:'Gondelbahn',cable_car:'Seilbahn',mixed_lift:'Kombibahn',chair_lift:'Sessellift',drag_lift:'Schlepplift','t-bar':'Schlepplift','j-bar':'Schlepplift',platter:'Tellerlift',rope_tow:'Seillift',magic_carpet:'Förderband'};
 if(!ST){const a=$('llink');a.href='https://www.google.com/search?q='+encodeURIComponent('Skigebiet '+G.name+' geöffnete Lifte Liftstatus');a.textContent='Liftstatus im Internet suchen';$('tst').hidden=true;$('t140').hidden=false;if(/Vorarlberg/.test(G.land)){$('t140').href='tel:144';$('t140').textContent=/Tirol/.test(G.land)?'Bergrettung: Tirol 140, Vorarlberg 144':'Bergrettung: 144'}}
-function liftZeigen(){if(!ST){const L1=$('lliste');L1.textContent='';$('lstand').textContent=ANLAGEN.length?`${ANLAGEN.length} Lifte. Ob sie gerade laufen, weiß die App hier nicht: Einen Liftstatus gibt es bisher nur für die Steinplatte.`:'Noch keine Lifte geladen.';for(const[n,z]of ANLAGEN){const d=document.createElement('div'),i=document.createElement('i'),t=document.createElement('span'),k=document.createElement('small');i.style.background=LIFTC;i.textContent='↑';t.textContent=n;k.textContent=z;t.append(k);d.append(i,t);L1.append(d)}return}
-const f=frisch(),L1=$('lliste'),auf=ANLAGEN.filter(a=>offen(a[0])).length;L1.textContent='';
- $('lz').textContent=f?`${auf}/${ANLAGEN.length}`:'';
+function liftZeigen(){const f=frisch(),L1=$('lliste');L1.textContent='';let R=ANLAGEN;
+ if(!ST){const Z=zuordnung(),art=new Map(),da=new Set();for(const[n,z]of ANLAGEN){const q=Z.get(n);if(q)for(const x of q.n){da.add(x);art.set(x,z)}}
+  if(f&&lstat)R=[...Object.keys(lstat.lifte).filter(n=>!lstat.geteilt||da.has(n)).map(n=>[n,art.get(n)||'']),...ANLAGEN.filter(a=>!Z.has(a[0]))]}
+ if(/^https:/.test(lstat?.seite||'')){$('llink').href=lstat.seite;$('llink').textContent='Aktueller Stand direkt bei der Bergbahn'}
+const auf=R.filter(a=>offen(a[0])).length,bek=R.filter(a=>offen(a[0])!=null).length;
+ $('lz').textContent=f&&bek?`${auf}/${bek}`:'';
  const wann=lstat&&new Date(lstat.stand),uhr=wann&&wann.toLocaleString('de-DE',{...(wann.toDateString()===new Date().toDateString()?{}:{day:'2-digit',month:'2-digit'}),hour:'2-digit',minute:'2-digit'});
- $('lstand').textContent=f?`${auf} von ${ANLAGEN.length} geöffnet. Stand der Bergbahn: ${uhr} Uhr.`:wann?`Der letzte bekannte Stand ist von ${uhr} Uhr und damit zu alt. Deshalb zeigt die App gerade kein Grün oder Rot.`:'Noch kein Liftstatus geladen.';
+ $('lstand').textContent=f?`${auf} von ${bek} geöffnet. Um ${uhr} Uhr bei der Bergbahn abgefragt.`:wann?`Der letzte bekannte Stand ist von ${uhr} Uhr und damit zu alt. Deshalb zeigt die App gerade kein Grün oder Rot. Abgefragt wird tagsüber von etwa 7 bis 17 Uhr.`:lquelle===false?`${ANLAGEN.length} Lifte. Für dieses Gebiet habe ich noch keine Seite gefunden, von der die App den Liftstatus lesen darf.`:'Noch kein Liftstatus geladen.';
  const rang=o=>o===true?0:o===false?1:2;
- for(const[n,z]of[...ANLAGEN].sort((a,b)=>rang(offen(a[0]))-rang(offen(b[0])))){const o=offen(n),d=document.createElement('div'),i=document.createElement('i'),t=document.createElement('span'),k=document.createElement('small'),e=document.createElement('em');
+ for(const[n,z]of[...R].sort((a,b)=>rang(offen(a[0]))-rang(offen(b[0])))){const o=offen(n),d=document.createElement('div'),i=document.createElement('i'),t=document.createElement('span'),k=document.createElement('small'),e=document.createElement('em');
   i.style.background=e.style.color=o==null?'#5b6b73':o?GRUEN:ROT;i.innerHTML=zeichen(o).replace('<svg','<svg width="18" height="18" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"');t.textContent=n;k.textContent=z;e.textContent=o==null?'unbekannt':o?'geöffnet':'geschlossen';t.append(k);d.append(i,t,e);L1.append(d)}
- const b=ANLAGEN.map(a=>offen(a[0])).join();if(b!==lbild){lbild=b;if(wege.length)zeichnen()}}
-async function liftLaden(){if(ST)try{const a=await fetch('lifte.json?'+Math.floor(Date.now()/6e4),{cache:'no-store'});if(a.ok){const j=await a.json();if(Date.parse(j.stand)&&j.lifte){lstat=j;mem.set('sp_lifte',j)}}}catch{}liftZeigen()}
+ const b=(lstat?.stand&&f?'1':'0')+R.map(a=>a[0]+offen(a[0])).join();if(b!==lbild){lbild=b;if(wege.length)zeichnen()}}
+async function liftLaden(){try{const a=await fetch(`${LSTAT}${G.id}.json?t=${Math.floor(Date.now()/3e5)}`,{cache:'no-store'});if(a.status===404)lquelle=false;if(a.ok){const j=await a.json();if(Date.parse(j.stand)&&j.lifte){lstat=j;lquelle=true;mem.set(ST?'sp_lifte':'sp_lifte_'+G.id,j)}}}catch{}liftZeigen()}
 setInterval(liftLaden,3e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)liftLaden()});
 let wege=[],aktuell=null,hell=null;
 
