@@ -722,6 +722,10 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #ffd
 @media(prefers-color-scheme:dark){:root{--blatt:rgba(15,30,40,.9);--text:#eef6fa;--leise:#b9cad3;--feld:rgba(255,255,255,.1);--knopf:#e8f3f8;--knopft:#12313f;--link:#8cc4ff}.liste em{filter:brightness(1.7)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #gebiet{display:flex;align-items:center;gap:6px;min-height:44px;max-width:calc(100vw - 90px);margin:8px 0 0 10px;padding:0 14px;border-radius:22px;background:var(--glas);color:#fff;font:650 15px system-ui;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 4px 18px #0b1c2840;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#gebiet svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}#gebiet span{overflow:hidden;text-overflow:ellipsis}
+#oben{display:flex;gap:8px;margin:8px 0 0 10px;max-width:calc(100vw - 84px)}#oben #gebiet{margin:0;max-width:none;min-width:0;flex:0 1 auto}
+#wetter{flex:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 13px;border-radius:22px;background:var(--glas);color:#fff;font:700 16px system-ui;font-variant-numeric:tabular-nums;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 4px 18px #0b1c2840}
+.wz{flex:none;display:block}#wjetzt{display:flex;align-items:center;gap:14px;padding:16px;border-radius:22px;background:var(--feld)}#wjetzt b{font-size:44px;line-height:1;font-variant-numeric:tabular-nums}#wjetzt span{font-size:15px;line-height:1.4}
+.wtag{display:grid;grid-template-columns:62px 40px 1fr auto;gap:4px 12px;align-items:center;padding:12px 14px;margin-top:8px;border-radius:18px;background:var(--feld)}.wtag b{font-size:17px}.wtag small{display:block;color:var(--leise);font-size:14px}.wtag .grad{text-align:right;font-size:19px;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}.wtag .grad small{font-weight:600}.wtag .mehr{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--leise)}
 #suche{width:100%;min-height:50px;padding:0 16px;border:0;border-radius:18px;background:var(--feld);color:var(--text);font:600 17px system-ui}
 #gliste{margin-top:12px}#gliste button{display:flex;width:100%;gap:10px;align-items:center;min-height:56px;padding:9px 14px;margin-bottom:8px;border-radius:18px;background:var(--feld);color:var(--text);text-align:left;font-size:16px}#gliste button[aria-current]{outline:2px solid var(--link)}#gliste em{font-style:normal;font-size:14px;color:var(--leise);white-space:nowrap}
 body.hell,body.hell #map{background:#e3ecf4}
@@ -738,6 +742,8 @@ body.hell,body.hell #map{background:#e3ecf4}
 <section id="lblatt" class="blatt"><div class="kopf"><h2>Lifte</h2><button id="lx" aria-label="Schließen">✕</button></div>
  <p id="lstand"></p><div id="lliste" class="liste"></div>
  <p><a id="llink" class="offiz" href="https://www.steinplatte.tirol/de/liftstatus.html" target="_blank" rel="noopener">Aktueller Stand direkt bei der Bergbahn</a></p></section>
+<section id="wblatt" class="blatt"><div class="kopf"><h2>Bergwetter</h2><button id="wx" aria-label="Schließen">✕</button></div><p id="wort"></p><div id="wjetzt" hidden></div><div id="wtage"></div><p id="wstand"></p>
+ <p>Vorhersage: <a class="offiz" href="https://open-meteo.com/" target="_blank" rel="noopener" style="color:var(--link)">Open-Meteo</a> (CC BY 4.0), auf die Höhe am Berg gerechnet. Bei Lawinengefahr gilt der <a style="color:var(--link)" href="https://lawinen.report" id="wlawine" target="_blank" rel="noopener">Lawinenbericht</a>.</p></section>
 <section id="gblatt" class="blatt"><div class="kopf"><h2>Skigebiet</h2><button id="gx" aria-label="Schließen">✕</button></div>
  <button class="breit" id="gort" style="margin:0 0 10px">Gebiet am Standort erkennen</button><input id="suche" type="search" placeholder="Skigebiet oder Ort suchen" aria-label="Skigebiet oder Ort suchen" autocomplete="off" enterkeyhint="search"><p id="gstand" hidden></p><div id="gliste" class="liste"></div></section>
 <section id="blatt" class="blatt"><div class="kopf"><h2>Mein Tag</h2><button id="x" aria-label="Schließen">✕</button></div><select id="tagwahl" aria-label="Tag wählen"></select><div id="bilanz"></div><p id="summe"></p><button class="breit" id="anderswo" hidden></button><div id="liste" class="liste"></div>
@@ -749,7 +755,7 @@ body.hell,body.hell #map{background:#e3ecf4}
  <h3>GPS-Daten</h3><p>Hast du mit einer anderen App oder Uhr aufgezeichnet? Lies die GPX-Datei ein, dann werden die Abfahrten daraus erkannt. Deine GPS-Daten bleiben auf diesem Handy.</p><input type="file" id="gpxf" hidden><button class="breit" id="gpxb">GPX-Datei auswerten</button><button class="breit" id="gpx" hidden>Spur dieses Tages als GPX sichern</button><p id="gpxs" hidden></p>
  <button class="breit" id="weg" hidden>Karten anderer Gebiete vom Handy löschen</button><button class="breit" id="neu">Pistendaten neu laden</button><button class="breit" id="demo">Probefahrt ohne GPS</button><button class="breit" id="leer">Heutige GPS-Spur löschen</button>
  <p>Pistenverlauf und Nummern stammen aus OpenStreetMap (© OpenStreetMap-Mitwirkende). Die Bäume stehen dort, wo das Luftbild Wald zeigt, sind aber gezeichnet und größer als in echt. Das Winterbild ist aus echten Luftbildern (basemap.at, Bayerische Vermessungsverwaltung, CC BY 4.0) und Höhendaten (Mapzen Terrain Tiles, data.gv.at) berechnet. Der Schnee zeigt nicht die aktuelle Schneelage. Außerhalb der Steinplatte berechnet dein Handy das Winterbild selbst; jenseits der Grenze fehlt das Luftbild. Der Liftstatus wird tagsüber etwa alle 15 Minuten von den öffentlichen Seiten der Bergbahnen gelesen und kann sich verspäten. Ob eine Piste offen oder gesperrt ist, zeigt die App nicht. Es gelten die Schilder vor Ort.</p>
- <p>Version 17</p>
+ <p>Version 18</p>
  <button class="breit" id="zu">Zurück zur Karte</button></section>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -932,7 +938,7 @@ grenzen();map.on('resize',grenzen);window.__karte=map;
 // Position in die Mitte des sichtbaren Bereichs ueber der Anzeige setzen
 function hin(pos,z=map.getZoom(),weich=true){if(!GB.contains(pos))return;const p=map.project(pos,z);p.y+=$('panel').offsetHeight/2;map.setView(map.unproject(p,z),z,{animate:weich})}
 const spurL0=L.layerGroup().addTo(map);
-const gk=L.control({position:'topleft'});gk.onAdd=()=>{const b=document.createElement('button');b.id='gebiet';b.setAttribute('aria-label','Skigebiet wechseln, aktuell '+G.name);b.innerHTML='<svg viewBox="0 0 24 24"><path d="m3 19 6-11 4 6 2-3 6 8z"/></svg><span></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';b.querySelector('span').textContent=G.name;L.DomEvent.disableClickPropagation(b);b.onclick=()=>gebietZeigen();return b};gk.addTo(map);
+const gk=L.control({position:'topleft'});gk.onAdd=()=>{const b=document.createElement('button');b.id='gebiet';b.setAttribute('aria-label','Skigebiet wechseln, aktuell '+G.name);b.innerHTML='<svg viewBox="0 0 24 24"><path d="m3 19 6-11 4 6 2-3 6 8z"/></svg><span></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';b.querySelector('span').textContent=G.name;b.onclick=()=>gebietZeigen();const w=document.createElement('button');w.id='wetter';w.hidden=true;w.onclick=()=>wetterZeigen();const d=document.createElement('div');d.id='oben';d.append(b,w);L.DomEvent.disableClickPropagation(d);return d};gk.addTo(map);
 L.control.layers({'Winterbild':winter,'Straßenkarte':strasse},{'Meine Spur':spurL0},{position:'topright'}).addTo(map);
 const lp=L.layerGroup().addTo(map),ln=L.layerGroup().addTo(map),lb=L.layerGroup();
 // ---------- Liftstatus: Stand der Bergbahn, nach zwei Stunden gilt er als unbekannt ----------
@@ -1067,7 +1073,7 @@ async function laden(erzwingen){
  if(erzwingen)$('stand').textContent+=ok?' Gerade aktualisiert.':' Aktualisieren hat nicht geklappt, die alten Daten bleiben.'}
 let gezeigt=false;
 function uebersicht(){if(gezeigt||punkt)return;gezeigt=true;const g=wege.filter(w=>!w.lift&&(!ST||((w.nr||w.name)&&w.ll.every(p=>p[0]<47.640&&p[1]>12.558))));if(g.length)map.fitBounds(L.latLngBounds(g.flatMap(w=>w.ll)),{paddingTopLeft:[16,50],paddingBottomRight:[16,$('panel').offsetHeight+20],animate:false})}
-let bereitN=0;function bereit(){if(!ST){const z=new Map();for(const w of wege)if(w.lift&&w.titel!=='Lift'&&!z.has(w.titel))z.set(w.titel,[w.titel,w.art]);ANLAGEN=[...z.values()].sort((a,b)=>a[0].localeCompare(b[0],'de'));liftZeigen();if(!bereitN++)winterBauen()}
+let bereitN=0;function bereit(){setTimeout(wetterLaden,50);if(!ST){const z=new Map();for(const w of wege)if(w.lift&&w.titel!=='Lift'&&!z.has(w.titel))z.set(w.titel,[w.titel,w.art]);ANLAGEN=[...z.values()].sort((a,b)=>a[0].localeCompare(b[0],'de'));liftZeigen();if(!bereitN++)winterBauen()}
  kurz();spurZeichnen(spurP);if(mem.get('sp_an')===heute()&&!laeuft&&!demo)start();uebersicht();if(!laeuft&&!demo)$('unter').textContent='Bereit. Tippe auf „GPS starten“.'}
 
 // ---------- Haeuser als kleine 3D-Koerper aus echten Umrissen ----------
@@ -1330,6 +1336,36 @@ $('neu').onclick=()=>{$('stand').textContent='Wird geladen …';laden(true)};
 $('gpxf').onchange=e=>{const d=e.target.files[0];if(d)gpxDatei(d);e.target.value=''};$('gpxb').onclick=()=>$('gpxf').click();$('gpx').onclick=gpxSichern;
 $('leer').onclick=e=>{const b=e.currentTarget;if(b.dataset.ok){spurP=[];spurSichern(tag,spurP);mem.set(tag,[]);liste();delete b.dataset.ok;b.textContent='Heutige GPS-Spur löschen'}else{b.dataset.ok=1;b.textContent='Wirklich löschen? Nochmal tippen'}};
 $('liftk').onclick=()=>{liftLaden();$('lblatt').classList.add('auf')};$('lx').onclick=()=>$('lblatt').classList.remove('auf');
+// ---------- Bergwetter: Vorhersage fuer den hoechsten Punkt der Lifte ----------
+const WC=c=>c===0?['sonne','Sonnig']:c===1?['sonne','Meist sonnig']:c===2?['heiter','Teils bewölkt']:c===3?['wolke','Bewölkt']:c<=48?['nebel','Nebel']:c<=57?['regen','Nieselregen']:c===66||c===67?['regen','Gefrierender Regen']:c<=65?['regen','Regen']:c<=77?['schnee',c>=75?'Starker Schneefall':'Schneefall']:c<=82?['regen','Regenschauer']:c<=86?['schnee','Schneeschauer']:['blitz','Gewitter'];
+function wzeichen(a,g=30){const W='<path d="M9 23h13a5.5 5.5 0 0 0 .6-11A8 8 0 0 0 7.3 13.7 4.8 4.8 0 0 0 9 23Z" fill="#dfe9f1" stroke="#8ca3b3" stroke-width="1.4"/>',w=W,S=(x,y,r)=>`<g stroke="#f5a400" stroke-width="2.2" stroke-linecap="round">${[0,1,2,3,4,5,6,7].map(i=>{const k=i*Math.PI/4,c=Math.cos(k),s=Math.sin(k);return`<path d="M${(x+c*(r+2.4)).toFixed(1)} ${(y+s*(r+2.4)).toFixed(1)}L${(x+c*(r+4.8)).toFixed(1)} ${(y+s*(r+4.8)).toFixed(1)}"/>`}).join('')}</g><circle cx="${x}" cy="${y}" r="${r}" fill="#ffc42e" stroke="#f5a400"/>`;
+ const T={sonne:S(16,16,6.5),heiter:S(20,10,4.6)+w,wolke:w,nebel:`<g transform="translate(0 -4)">${w}</g><path d="M6 24h18M9 28h13" stroke="#8ca3b3" stroke-width="2" stroke-linecap="round"/>`,regen:`<g transform="translate(0 -4)">${w}</g><path d="m11 23-1.5 5m7-5-1.5 5m7-5-1.5 5" stroke="#3b8fe0" stroke-width="2.2" stroke-linecap="round"/>`,schnee:`<g transform="translate(0 -4)">${w}</g><g fill="#5aa9ea"><circle cx="10" cy="24" r="1.7"/><circle cx="16" cy="27.5" r="1.7"/><circle cx="22" cy="24" r="1.7"/></g>`,blitz:`<g transform="translate(0 -4)">${w}</g><path d="m17 18-5 7h4l-2 6 6-8h-4z" fill="#ffc42e" stroke="#d98f00"/>`};
+ return`<svg class="wz" width="${g}" height="${g}" viewBox="0 0 32 32" fill="none" aria-hidden="true">${T[a]}</svg>`}
+let wet=null,wetLaeuft=false;
+// Hoechster Punkt: Enden aller Lifte (sonst Pisten) im Hoehenmodell nachschlagen, einmal je Gebiet
+async function gipfel(){const g=await lager.get('gipfel');if(g?.h)return g;const L1=wege.filter(w=>w.lift).length?wege.filter(w=>w.lift):wege;if(!L1.length)return null;
+ let P=L1.flatMap(w=>[w.ll[0],w.ll.at(-1)]);const n=Math.ceil(P.length/300);P=P.filter((_,i)=>i%n===0);let best=null;
+ for(let i=0;i<P.length;i+=100){const Q=P.slice(i,i+100),a=await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${Q.map(p=>p[0].toFixed(4))}&longitude=${Q.map(p=>p[1].toFixed(4))}`);if(!a.ok)throw 0;const j=await a.json();j.elevation.forEach((h,k)=>{if(!best||h>best.h)best={h:Math.round(h),la:Q[k][0],lo:Q[k][1]}})}
+ if(best)await lager.set('gipfel',best);return best}
+async function wetterLaden(jetzt){if(wetLaeuft||(!wege.length&&!wet))return;if(!wet){wet=await lager.get('wetter');wetterMalen()}if(!jetzt&&wet&&Date.now()-wet.t<36e5)return;wetLaeuft=true;
+ try{const g=await gipfel();if(!g)throw 0;const a=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.la.toFixed(4)}&longitude=${g.lo.toFixed(4)}&elevation=${g.h}&timezone=Europe%2FVienna&forecast_days=5&wind_speed_unit=kmh&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,rain_sum,precipitation_probability_max,wind_gusts_10m_max,sunshine_duration&hourly=freezing_level_height`);
+  if(!a.ok)throw 0;const j=await a.json();if(!j.daily?.time?.length||!j.current)throw 0;wet={t:Date.now(),h:g.h,c:j.current,d:j.daily,n:j.daily.time.map((_,i)=>j.hourly?.freezing_level_height?.[i*24+12]??null)};await lager.set('wetter',wet)}catch{}
+ wetLaeuft=false;wetterMalen()}
+function wetterMalen(){const b=$('wetter');if(!wet){$('wort').textContent='Das Wetter lässt sich gerade nicht laden. Bitte mit Internet noch einmal öffnen.';return}
+ const G0=x=>x==null?'–':Math.round(x)+'°',c=wet.c,alt=Date.now()-wet.t,[a,t]=WC(c.weather_code),heuteS=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Vienna'}).format(new Date()),i0=wet.d.time.indexOf(heuteS);
+ const frischW=alt<3*36e5;b.hidden=i0<0;if(i0<0){$('wort').textContent='Die gespeicherte Vorhersage ist zu alt. Bitte mit Internet neu laden.';$('wjetzt').hidden=true;$('wtage').textContent='';return}
+ const chip=frischW?[a,c.temperature_2m]:[WC(wet.d.weather_code[i0])[0],wet.d.temperature_2m_max[i0]];b.innerHTML=wzeichen(chip[0],24)+'<span></span>';b.lastChild.textContent=G0(chip[1]);b.setAttribute('aria-label',`Bergwetter, ${t}, ${G0(chip[1])}`);
+ $('wort').textContent=`${G.name}, höchste Bergstation auf rund ${de(Math.round(wet.h/10)*10,0)} m`;
+ const J=$('wjetzt');J.hidden=!frischW;J.innerHTML=wzeichen(a,56)+'<b></b><span></span>';J.children[1].textContent=G0(c.temperature_2m);J.children[2].textContent=`${t}. Gefühlt ${G0(c.apparent_temperature)}, Wind ${Math.round(c.wind_speed_10m)} km/h, Böen bis ${Math.round(c.wind_gusts_10m)} km/h`;
+ const W=$('wtage');W.textContent='';const D=wet.d;for(let i=i0;i<D.time.length;i++){const d=new Date(D.time[i]+'T12:00'),[z,tx]=WC(D.weather_code[i]),e=document.createElement('div');e.className='wtag';e.innerHTML=`<div><b></b><small></small></div>${wzeichen(z,38)}<div class="tx"></div><div class="grad"></div><div class="mehr"></div>`;
+  e.querySelector('b').textContent=i===i0?'Heute':d.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','');e.querySelector('small').textContent=d.toLocaleDateString('de-DE',{day:'numeric',month:'numeric'});e.querySelector('.tx').textContent=tx;
+  const g=e.querySelector('.grad'),k=document.createElement('small');g.textContent=G0(D.temperature_2m_max[i]);k.textContent='tiefst '+G0(D.temperature_2m_min[i]);g.append(k);
+  const M=[],s=D.snowfall_sum[i],r0=D.rain_sum?.[i];const pp=D.precipitation_probability_max?.[i],pz=pp==null?'':` (${pp} %)`;if(s>=.5)M.push(`Neuschnee ${s<10?de(s,1):Math.round(s)} cm${pz}`);if(r0>=.5)M.push(`Regen ${de(r0,1)} mm${s>=.5?'':pz}`);if(s<.5&&!(r0>=.5))M.push('trocken');M.push(`Böen ${Math.round(D.wind_gusts_10m_max[i])} km/h`,`Sonne ${de(D.sunshine_duration[i]/3600,0)} h`);if(wet.n[i]!=null)M.push(`Nullgradgrenze ${de(Math.round(wet.n[i]/100)*100,0)} m`);
+  for(const x of M){const q=document.createElement('span');q.textContent=x;e.querySelector('.mehr').append(q)}W.append(e)}
+ $('wstand').textContent=`Stand ${new Date(wet.t).toLocaleString('de-DE',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})} Uhr.${alt>6*36e5?' Ohne Internet kann die App nicht aktualisieren.':''}`}
+function wetterZeigen(){$('wblatt').classList.add('auf');wetterMalen();wetterLaden()}$('wx').onclick=()=>$('wblatt').classList.remove('auf');
+setInterval(()=>{if(!document.hidden)wetterLaden()},6e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)wetterLaden()});
+
 // ---------- Gebiet wechseln, suchen und am Standort erkennen ----------
 let ortHinweis='',ortT=0,ortSucht=false;
 function melden(t,ms=6000){const p=$('lade');melden.bis=Date.now()+ms;p.hidden=false;p.textContent=t;setTimeout(()=>{if(Date.now()>=melden.bis-50)p.hidden=true},ms)}
