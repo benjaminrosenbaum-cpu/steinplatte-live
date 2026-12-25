@@ -1,9 +1,9 @@
 <!DOCTYPE html><meta charset="utf-8"><title>Prüfung</title><p id="b">Bildtest …</p><pre id="a">Gebiete …</pre><script>
 (async()=>{const $=i=>document.getElementById(i);
-try{const r=await fetch('https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/16/22900/34600.jpeg',{mode:'cors'}),b=await createImageBitmap(await r.blob()),c=new OffscreenCanvas(256,256),g=c.getContext('2d');g.drawImage(b,0,0);const d=g.getImageData(9,9,1,1).data;const j=await c.convertToBlob({type:'image/jpeg',quality:.7});$('b').textContent='Luftbild lesbar '+r.status+' '+[...d]+' jpeg '+j.size}catch(e){$('b').textContent='Luftbild NICHT lesbar: '+e}
+try{const r=await fetch('https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/16/23150/34800.jpeg',{mode:'cors'}),b=await createImageBitmap(await r.blob()),c=new OffscreenCanvas(256,256),g=c.getContext('2d');g.drawImage(b,0,0);const d=g.getImageData(9,9,1,1).data;const j=await c.convertToBlob({type:'image/jpeg',quality:.7});$('b').textContent='Luftbild lesbar '+r.status+' '+[...d]+' jpeg '+j.size}catch(e){$('b').textContent='Luftbild NICHT lesbar: '+e}
 const R=(await(await fetch('pruefung.txt')).text()).trim().split('\n').map(l=>l.split('|'));const n=[];
 const S=['https://overpass-api.de/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.private.coffee/api/interpreter'];
-for(let k=0;k<R.length;k+=27){const q='[out:json][timeout:60];'+R.slice(k,k+27).map((r,i)=>`way["piste:type"="downhill"](${r[2]});make g n=${k+i},c=count(ways);out;way["aerialway"~"gondola|cable_car|chair_lift|t-bar|platter|drag_lift"](${r[2]});make g n=${k+i},l=count(ways);out;`).join('');let ok=0;
+for(let k=54;k<R.length;k+=9){await new Promise(o=>setTimeout(o,2500));const q='[out:json][timeout:60];'+R.slice(k,k+9).map((r,i)=>`way["piste:type"="downhill"](${r[2]});make g n=${k+i},c=count(ways);out;way["aerialway"~"gondola|cable_car|chair_lift|t-bar|platter|drag_lift"](${r[2]});make g n=${k+i},l=count(ways);out;`).join('');let ok=0;
  for(const u of S){try{const a=await fetch(u,{method:'POST',body:new URLSearchParams({data:q}),signal:AbortSignal.timeout(60000)});if(!a.ok)throw a.status;for(const e of(await a.json()).elements){const o=n[+e.tags.n]||=[];if(e.tags.c)o[0]=e.tags.c;else o[1]=e.tags.l}ok=u;break}catch(e){$('a').textContent+='\n'+u.slice(8,24)+' '+e}}}
-$('a').textContent='FERTIG '+R.map((r,i)=>`${r[0]} ${n[i]?.join('/')||'?'}`).join('; ')})();
+$('a').textContent='FERTIG '+R.map((r,i)=>i<54?'':`${r[0]} ${n[i]?.join('/')||'?'}`).join('; ')})();
 </script>
