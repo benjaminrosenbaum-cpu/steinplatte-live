@@ -17,7 +17,9 @@ jobs:
       - run: node werkzeug/liftstatus.mjs /tmp/stand
       - name: Ergebnis in eigenen Zweig legen (nur der letzte Stand)
         run: |
+          mkdir -p /tmp/alt && git fetch -q --depth 1 origin liftstatus && git archive FETCH_HEAD | tar -x -C /tmp/alt || true
           git switch -q --orphan stand-neu && git rm -rqf --cached . 2>/dev/null || true
+          cp /tmp/alt/*.json . 2>/dev/null || true  # nicht erreichbare Bergbahnen behalten ihren letzten Stand samt Uhrzeit
           cp /tmp/stand/*.json .
           git add -f -- *.json
           git -c user.name='Liftstatus' -c user.email='actions@users.noreply.github.com' commit -qm "Liftstatus $(date -u +%FT%H:%MZ)"
