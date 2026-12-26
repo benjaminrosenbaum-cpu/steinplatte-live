@@ -1,25 +1,39 @@
 name: Liftstatus abfragen
-# Tagsueber alle 15 Minuten in der Wintersaison (Zeiten in UTC: in Oesterreich 6:11 bis 16:56, im Sommerhalbjahr eine Stunde spaeter)
+# Tagsueber alle 15 Minuten in der Wintersaison (Zeiten in UTC: in Oesterreich 6:11 bis 16:56, im Sommerhalbjahr eine Stunde spaeter).
+# Von Hand gestartet kann ein Lauf auch mehrere Runden im Abstand von 15 Minuten machen; er endet spaetestens um 16 Uhr UTC.
 on:
   schedule:
     - cron: '11,26,41,56 5-15 * 1-5,10-12 *'
   workflow_dispatch:
+    inputs:
+      runden: {description: 'Anzahl der Abfragen im Abstand von 15 Minuten (1 bis 22)', default: '1'}
   push: {branches: [main], paths: ['werkzeug/**', '.github/workflows/liftstatus.yml']}
 permissions: {contents: write}
 concurrency: {group: liftstatus, cancel-in-progress: false}
 jobs:
   abfragen:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
-      - run: node werkzeug/liftstatus.mjs /tmp/stand
-      - name: Ergebnis in eigenen Zweig legen (nur der letzte Stand)
+      - name: Abfragen und Ergebnis in eigenen Zweig legen (nur der letzte Stand)
+        env: {RUNDEN: "${{ inputs.runden || '1' }}"}
         run: |
-          mkdir -p /tmp/alt && git fetch -q --depth 1 origin liftstatus && git archive FETCH_HEAD | tar -x -C /tmp/alt || true
-          git switch -q --orphan stand-neu && git rm -rqf --cached . 2>/dev/null || true
-          cp /tmp/alt/*.json . 2>/dev/null || true  # nicht erreichbare Bergbahnen behalten ihren letzten Stand samt Uhrzeit
-          cp /tmp/stand/*.json .
-          git add -f -- *.json
-          git -c user.name='Liftstatus' -c user.email='actions@users.noreply.github.com' commit -qm "Liftstatus $(date -u +%FT%H:%MZ)"
-          git push -qf origin stand-neu:liftstatus
+          [[ "$RUNDEN" =~ ^[0-9]+$ ]] || RUNDEN=1
+          (( RUNDEN > 22 )) && RUNDEN=22
+          gut=0
+          for (( i=1; i<=RUNDEN; i++ )); do
+            anfang=$SECONDS
+            rm -rf /tmp/neu /tmp/stand /tmp/idx; mkdir -p /tmp/neu
+            # nicht erreichbare Bergbahnen behalten ihren letzten Stand samt Uhrzeit
+            if git fetch -q --depth 1 origin liftstatus; then git archive FETCH_HEAD | tar -x -C /tmp/neu; fi
+            if timeout 420 node werkzeug/liftstatus.mjs /tmp/stand; then
+              cp /tmp/stand/*.json /tmp/neu/
+              baum=$(cd /tmp/neu && GIT_INDEX_FILE=/tmp/idx git --git-dir="$GITHUB_WORKSPACE/.git" --work-tree=/tmp/neu add -A -f . && GIT_INDEX_FILE=/tmp/idx git --git-dir="$GITHUB_WORKSPACE/.git" write-tree)
+              stand=$(git -c user.name='Liftstatus' -c user.email='actions@users.noreply.github.com' commit-tree "$baum" -m "Liftstatus $(date -u +%FT%H:%MZ)")
+              git push -qf origin "$stand:refs/heads/liftstatus" && gut=1
+            fi
+            (( i == RUNDEN || 10#$(date -u +%H) >= 16 )) && break
+            pause=$(( 900 - (SECONDS - anfang) )); (( pause > 0 )) && sleep "$pause"
+          done
+          (( gut == 1 ))
