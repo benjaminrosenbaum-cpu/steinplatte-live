@@ -1,9 +1,8 @@
 name: Liftstatus abfragen
-# Tagsueber alle 15 Minuten in der Wintersaison (Zeiten in UTC: in Oesterreich 6:07 bis 16:52, im Sommerhalbjahr eine Stunde spaeter)
+# Tagsueber alle 15 Minuten in der Wintersaison (Zeiten in UTC: in Oesterreich 6:11 bis 16:56, im Sommerhalbjahr eine Stunde spaeter)
 on:
   schedule:
-    - cron: '7,22,37,52 5-15 * 10-12 *'
-    - cron: '7,22,37,52 5-15 * 1-5 *'
+    - cron: '11,26,41,56 5-15 * 1-5,10-12 *'
   workflow_dispatch:
   push: {branches: [main], paths: ['werkzeug/**', '.github/workflows/liftstatus.yml']}
 permissions: {contents: write}
