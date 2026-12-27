@@ -4,6 +4,7 @@ import fs from'node:fs';import{hole,AGENT}from'../../werkzeug/robots.mjs';import
 const ziel=process.argv[2],warte=s=>new Promise(o=>setTimeout(o,s*1000));fs.mkdirSync(ziel,{recursive:true});
 const G=[...fs.readFileSync(new URL('gebiete.txt',import.meta.url),'utf8').trim().split('\n').map(z=>z.split('|')).map(([n,,b])=>({n,b:b.split(',').map(Number)}))];
 if(!G.some(g=>/^Steinplatte/.test(g.n)))G.unshift({n:'Steinplatte-Winklmoosalm',b:[47.575,12.535,47.672,12.625]});
+const NUR=(process.env.NUR||'').trim();if(NUR){const A=G.filter(g=>g.n===NUR);if(!A.length)throw Error('Gebiet unbekannt');G.splice(0,G.length,...A)}
 const E=new Map();let versuche=0;
 async function frage(q){for(let v=0;;v++){if(++versuche>45)throw Error('Zu viele Versuche, ich hoere auf');let r;try{r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',headers:{'User-Agent':AGENT},body:new URLSearchParams({data:q}),signal:AbortSignal.timeout(200000)})}catch(e){if(v>2)throw e;console.log('keine Antwort',e.cause?.code||e.message);await warte(120*2**v);continue}
   if([403,406].includes(r.status))throw Error('Abgelehnt mit '+r.status);
@@ -25,4 +26,4 @@ await Promise.all(Array.from({length:5},async()=>{for(let u;(u=seiten[k++]);)try
 for(const h of L)if(!h.m&&F.has(h.w))h.m=F.get(h.w);
 let mit=0;for(const g of G){const H=L.filter(h=>h.la>g.b[0]&&h.la<g.b[2]&&h.lo>g.b[1]&&h.lo<g.b[3]);if(H.length)mit++;fs.writeFileSync(`${ziel}/${kennung(g.n)}.json`,JSON.stringify({stand:new Date().toISOString(),h:H.map(h=>Object.fromEntries(Object.entries(h).filter(([,v])=>v!=='')))}))}
 console.log(`ERGEBNIS ${L.length} Huetten in ${mit} von ${G.length} Gebieten, ${L.filter(h=>h.w).length} mit Webseite, ${L.filter(h=>h.m).length} mit Speisekarte, ${L.filter(h=>h.z).length} mit Zeiten, ${L.filter(h=>h.t).length} mit Telefon, ${tot} Seiten nicht lesbar`);
-for(const n of['Steinplatte','Sölden'])console.log(n,JSON.stringify(L.filter(h=>{const b=G.find(g=>g.n.startsWith(n)).b;return h.la>b[0]&&h.la<b[2]&&h.lo>b[1]&&h.lo<b[3]}).map(h=>[h.n,h.a,h.m||h.w||'-',h.z||''])));
+for(const n of['Steinplatte','Sölden'])if(G.some(g=>g.n.startsWith(n)))console.log(n,JSON.stringify(L.filter(h=>{const b=G.find(g=>g.n.startsWith(n)).b;return h.la>b[0]&&h.la<b[2]&&h.lo>b[1]&&h.lo<b[3]}).map(h=>[h.n,h.a,h.m||h.w||'-',h.z||''])));

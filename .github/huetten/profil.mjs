@@ -1,0 +1,14 @@
+// Kurzprofil je Gebiet aus den gesammelten Pisten: Laenge nach Schwierigkeit und Zahl der Lifte. Aufruf: node profil.mjs <Ordner>
+import fs from'node:fs';import{kennung}from'../../werkzeug/liftstatus.mjs';const O=process.argv[2];
+const G=fs.readFileSync(new URL('gebiete.txt',import.meta.url),'utf8').trim().split('\n').map(z=>z.split('|')).map(([n,,b])=>({n,b:b.split(',').map(Number)}));if(!G.some(g=>/^Steinplatte/.test(g.n)))G.unshift({n:'Steinplatte-Winklmoosalm',b:[47.575,12.535,47.672,12.625]});
+const lage=(g,p)=>{const[s,w,n,o]=g.b;return Math.max(Math.abs(p.lat-(s+n)/2)/((n-s)/2),Math.abs(p.lon-(w+o)/2)/((o-w)/2))};
+const F={novice:'b',easy:'b',intermediate:'r',advanced:'s',expert:'s'},U={};
+for(const g of G){const f=`${O}/p-${kennung(g.n)}.json`;if(!fs.existsSync(f))continue;const E=JSON.parse(fs.readFileSync(f)).e.filter(e=>e.geometry.length>1),KX=111320*Math.cos((g.b[0]+g.b[2])/2*Math.PI/180),W=E.map(e=>({t:e.tags,l:!!e.tags.aerialway&&!e.tags['piste:type'],g:e.geometry,m:e.geometry.map(p=>[p.lon*KX,p.lat*111200])}));
+ // was mit den eigenen Pisten nicht zusammenhaengt und klar zu einem Nachbargebiet gehoert, zaehlt nicht mit (wie in der App)
+ const V=W.map((_,i)=>i),fi=i=>{while(V[i]!==i)i=V[i]=V[V[i]];return i},R=new Map();W.forEach((w,i)=>{const P=[];w.m.forEach((a,k)=>{if(w.l&&k&&k<w.m.length-1)return;const b=w.m[k+1]||a,n=w.l?1:Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/60));for(let j=0;j<n;j++)P.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n])});for(const p of P){const x=Math.floor(p[0]/100),y=Math.floor(p[1]/100);for(let u=-1;u<2;u++)for(let v=-1;v<2;v++){const o=R.get((x+u)+'/'+(y+v));if(o!=null)V[fi(o)]=fi(i)}R.set(x+'/'+y,i)}});
+ const T=new Map();W.forEach((w,i)=>{const k=fi(i);T.set(k,[...(T.get(k)||[]),w])});const gr=[...T.values()].sort((a,b)=>b.reduce((s,w)=>s+w.g.length,0)-a.reduce((s,w)=>s+w.g.length,0));
+ const X=gr.filter((L,i)=>{const P=L.flatMap(w=>[w.g[0],w.g[w.g.length>>1],w.g.at(-1)]),m=h=>P.reduce((s,p)=>s+lage(h,p),0)/P.length,h=m(g);return i===0&&h<.7||!G.some(o=>{if(o===g)return false;const d=m(o);return d<.8&&d<h*.65})}).flat();
+ const u={b:0,r:0,s:0,x:0,l:0};const namen=new Set();for(const w of X){if(w.l){if(w.t.ski==='no'||/^summer/.test(w.t.seasonal||'')||/^(magic_carpet|rope_tow)$/.test(w.t.aerialway))continue;const n=w.t.name||'';if(!n||!namen.has(n)){u.l++;namen.add(n)}continue}
+  const a=w.g[0],z=w.g.at(-1);if(w.g.length>3&&a.lat===z.lat&&a.lon===z.lon||w.t['piste:difficulty']==='freeride')continue;let d=0;for(let i=1;i<w.m.length;i++)d+=Math.hypot(w.m[i][0]-w.m[i-1][0],w.m[i][1]-w.m[i-1][1]);u[F[w.t['piste:difficulty']]||'x']+=d/1000}
+ for(const k of'brsx')u[k]=Math.round(u[k]*10)/10;U[kennung(g.n)]=u}
+fs.writeFileSync(`${O}/profil.json`,JSON.stringify(U));console.log(Object.keys(U).length+' Profile');for(const n of['steinplattewinklmoosalm','solden','ischgl','skiarlberg','kitzbuhel','obertauern','fanningberg','bodele'])console.log(n,JSON.stringify(U[n]))

@@ -3,6 +3,8 @@ name: Pisten, Lifte und Häuser
 on:
   schedule: [{cron: '37 1 5 * *'}]
   workflow_dispatch:
+    inputs:
+      nur: {description: 'Nur dieses Gebiet (genauer Name)', default: ''}
 permissions: {contents: write}
 concurrency: {group: huetten, cancel-in-progress: false}
 jobs:
@@ -11,10 +13,12 @@ jobs:
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
-      - run: |
+      - env: {NUR: '${{ inputs.nur }}'}
+        run: |
           mkdir -p /tmp/alt; if git fetch -q --depth 1 origin karten; then git archive FETCH_HEAD | tar -x -C /tmp/alt; fi
           node .github/huetten/karten.mjs /tmp/k
           cp /tmp/k/*.json /tmp/alt/
+          node .github/huetten/profil.mjs /tmp/alt
           baum=$(cd /tmp/alt && GIT_INDEX_FILE=/tmp/idx git --git-dir="$GITHUB_WORKSPACE/.git" --work-tree=/tmp/alt add -A -f . && GIT_INDEX_FILE=/tmp/idx git --git-dir="$GITHUB_WORKSPACE/.git" write-tree)
           stand=$(git -c user.name='Karten' -c user.email='actions@users.noreply.github.com' commit-tree "$baum" -m "Karten $(date -u +%F)")
           git push -qf origin "$stand:refs/heads/karten"
