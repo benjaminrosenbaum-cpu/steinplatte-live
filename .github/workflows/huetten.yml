@@ -1,0 +1,18 @@
+name: Hütten und Speisekarten
+# Einmal im Monat oder von Hand. Ergebnis liegt im Zweig "huetten".
+on:
+  schedule: [{cron: '23 2 3 * *'}]
+  workflow_dispatch:
+permissions: {contents: write}
+concurrency: {group: huetten, cancel-in-progress: false}
+jobs:
+  sammeln:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node .github/huetten/huetten.mjs /tmp/h
+          baum=$(cd /tmp/h && GIT_INDEX_FILE=/tmp/idx git --git-dir="$GITHUB_WORKSPACE/.git" --work-tree=/tmp/h add -A -f . && GIT_INDEX_FILE=/tmp/idx git --git-dir="$GITHUB_WORKSPACE/.git" write-tree)
+          stand=$(git -c user.name='Huetten' -c user.email='actions@users.noreply.github.com' commit-tree "$baum" -m "Huetten $(date -u +%F)")
+          git push -qf origin "$stand:refs/heads/huetten"
