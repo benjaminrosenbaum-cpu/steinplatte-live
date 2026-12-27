@@ -27,7 +27,7 @@ const map=new maplibregl.Map({container:'map3d',attributionControl:false,pixelRa
  canvasContextAttributes:{antialias:true},
  style:{version:8,sources:{
   hoehe:{type:'raster-dem',tiles:['hoehe://{z}/{x}/{y}'],encoding:'terrarium',tileSize:256,minzoom:6,maxzoom:DZ},
-  winter:{type:'raster',tiles:['winter://{z}/{x}/{y}'],tileSize:512,minzoom:5,maxzoom:16},
+  winter:{type:'raster',tiles:['winter://{z}/{x}/{y}'],tileSize:512,minzoom:5,maxzoom:17},
   uebersicht:{type:'raster',tiles:['winter://{z}/{x}/{y}?u'],tileSize:512,minzoom:5,maxzoom:Math.max(8,Math.floor(start.zoom)-1)},
   pisten:{type:'geojson',data:leer,tolerance:.4},pfeile:{type:'geojson',data:leer,tolerance:0},lifte:{type:'geojson',data:leer},spur:{type:'geojson',data:leer},hell:{type:'geojson',data:leer,tolerance:.1},haus:{type:'geojson',data:leer,tolerance:0},schilder:{type:'geojson',data:leer},sonne:{type:'image',url:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',coordinates:[[box[0],box[3]],[box[2],box[3]],[box[2],box[1]],[box[0],box[1]]]}},
   layers:[{id:'schnee',type:'background',paint:{'background-color':'#e6eef5'}},
@@ -273,9 +273,17 @@ async function baeume(){if(sucht){nochmal=true;return}if(aus)return;sucht=true;t
 let fahrtN=0;function fahr(z,ms,weich=t=>t*(2-t)){const n=++fahrtN,c=map.getCenter(),a={x:c.lng,y:c.lat,z:map.getZoom(),p:map.getPitch(),b:map.getBearing()},[x,y]=z.center||[a.x,a.y],db=z.bearing==null?0:((z.bearing-a.b)%360+540)%360-180,t0=performance.now();
  const s=()=>{if(n!==fahrtN||aus)return;const k=ms?Math.min(1,(performance.now()-t0)/ms):1,q=weich(k);map.jumpTo({center:[a.x+(x-a.x)*q,a.y+(y-a.y)*q],zoom:a.z+((z.zoom??a.z)-a.z)*q,pitch:a.p+((z.pitch??a.p)-a.p)*q,bearing:a.b+db*q,padding:unten()});if(k<1)requestAnimationFrame(s)};s()}
 // Laufende Kontrolle: veraltete, luecken- oder fehlerhafte Kartenstuecke von selbst nachzeichnen, bis alles steht
-let pT=0,pZ=0,blockG=0,baumT=0;const pruefBald=ms=>{const z=Date.now()+ms;if(pT&&pZ<=z)return;clearTimeout(pT);pZ=z;pT=setTimeout(pruefen,ms)};
+let pT=0,pZ=0,blockG=0,baumT=0;
+// Beim Heranzoomen wird der sichtbare Boden aus dem feinsten Luftbild nachgeschaerft und gespeichert, das Naechste zuerst
+let nahW=null,nahLauf=false,nahT=0;const nahDa=new Map();
+async function nahHolen(){if(nahLauf&&Date.now()-nahT<60000||aus||map.getZoom()<15.7||!('OffscreenCanvas'in window))return;const c=maplibregl.MercatorCoordinate.fromLngLat(map.getCenter()),cx=c.x*131072,cy=c.y*131072,L=[],r=map.getZoom()>16.6?3:4,q=2**(17-GZ);
+ for(let y=Math.floor(cy-r);y<=cy+r;y++)for(let x=Math.floor(cx-r);x<=cx+r;x++){const d=Math.hypot(x+.5-cx,y+.5-cy),s=nahDa.get(x+'/'+y);if(d<r&&x>=X0*q&&y>=Y0*q&&x<(X0+GW)*q&&y<(Y0+GH)*q&&!(s===1||s>Date.now()))L.push([d,x,y])}if(!L.length)return;L.sort((a,b)=>a[0]-b[0]);const[,x,y]=L[0];nahLauf=true;nahT=Date.now();
+ if(!nahW){nahW=new Worker('winter.js');nahW.onerror=()=>{nahW=null;nahLauf=false};nahW.onmessage=({data:d})=>{if(d.art!=='nah')return;nahLauf=false;nahDa.set(d.x+'/'+d.y,d.da||d.neu?1:Date.now()+(d.leer?864e5:30000));if(d.neu){gen++;for(const a of[AK,AB])a.w.postMessage({art:'neu',g:gen});neues.push({x:d.x,y:d.y,w:1,h:1,z:17,ab:16,g:gen});pruefBald(1200)}setTimeout(nahHolen,30)}}
+ nahW.postMessage({nah:true,x,y,kiste:A.kisteName(),ordner:ORD,basis:location.href.split(/[?#]/)[0],schwelle:await A.schwelle()||62})}
+const pruefBald=ms=>{const z=Date.now()+ms;if(pT&&pZ<=z)return;clearTimeout(pT);pZ=z;pT=setTimeout(pruefen,ms)};
 function pruefen(){pT=0;if(aus||document.hidden||map.isMoving()){pruefBald(aus||document.hidden?4000:500);return}let offen=false;
  try{for(const q of['hoehe','uebersicht','winter']){const V=map.style.tileManagers[q]._inViewTiles,L=[];for(const id of V.getAllIds()){const t=V.getTileById(id),{z,x,y}=t.tileID.canonical;if(t.state==='loading'||t.state==='reloading'||t.state==='expired'){offen=true;continue}if(t.state==='errored'||q!=='hoehe'&&veraltet(z,x,y,q==='uebersicht'))L.push({z,x,y})}if(L.length){offen=true;map.refreshTiles(q,L)}}}catch{}
+  nahHolen();
  let neuB=false;for(const t of wald.B.values())if(t.leer&&!t.alt&&(t.g||0)<blockG){t.alt=true;neuB=true}if(neuB||!sucht&&wald.B.size<baumSoll&&Date.now()-baumT>8000){baumT=Date.now();baeumeBald()}
  pruefBald(offen?1500:4000)}
 let bT=0;const baeumeBald=()=>{if(!bT)bT=setTimeout(()=>{bT=0;baeume()},250)};

@@ -13,12 +13,13 @@ async function hoehe(X,Y,g){const n=2**DZ,x=Math.floor(X*n),y=Math.floor(Y*n),H=
 const bm=new Map(),bild=(u,max)=>{if(bm.has(u)){const p=bm.get(u);bm.delete(u);bm.set(u,p);return p}
  const p=A.ausKiste(u).then(b=>b?createImageBitmap(b):null).catch(()=>null);bm.set(u,p);p.then(b=>{if(!b)bm.delete(u)});
  while(bm.size>max){bm.delete(bm.keys().next().value)}return p};
-const feinU=(x,y)=>ST?`bild/foto/${x}/${y}.webp`:`${ORD}/foto/${x}/${y}.jpg`;
+const nahU=(x,y)=>`${ORD}/foto17/${x}/${y}.jpg`,feinU=(x,y)=>ST?`bild/foto/${x}/${y}.webp`:`${ORD}/foto/${x}/${y}.jpg`;
 async function winter(z,x,y,roh){const c=leinwand(512,512),g=c.getContext('2d'),f=2**(GZ-z),S=512/f;g.imageSmoothingQuality='high';
  let grob=false,grund=false;if(A.vorab){const v=await bild(A.vorab,VOLL);if(v){g.drawImage(v,(X0-x*f)*S,(Y0-y*f)*S,GW*S,GH*S);grund=true}}
  // weit herausgezoomt ist das Uebersichtsbild schon scharf genug, die vielen Einzelbilder braucht es dann nicht
  const reicht=grund&&z+1<=GZ-(GZ>12?2:1);if(!reicht)for(const b of bloecke){const x0=(b.x-x*f)*S,y0=(b.y-y*f)*S;if(x0>=512||y0>=512||x0+b.w*S<=0||y0+b.h*S<=0)continue;const i=await bild(b.u,VOLL);if(i)g.drawImage(i,x0,y0,b.w*S+.6,b.h*S+.6);else grob=true}
- const echt=new Uint8Array(4);if(z>=15){const n=2**(16-z),s=512/n;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=feinU(x*n+i,y*n+j),b=await A.ausKiste(u);if(b)try{const m=await createImageBitmap(b);g.drawImage(m,i*s,j*s,s,s);m.close();if(n===1)echt.fill(1);else echt[j*2+i]=1}catch{}}}
+ const echt=new Uint8Array(4),mal=async(u,X,Y,B)=>{const b=await A.ausKiste(u);if(!b)return false;try{const m=await createImageBitmap(b);g.drawImage(m,X,Y,B,B);m.close();return true}catch{return false}};
+ if(z===17){if(await mal(feinU(x>>1,y>>1),-(x&1)*512,-(y&1)*512,1024))echt.fill(1);if(await mal(nahU(x,y),0,0,512))echt.fill(1)}else if(z>=15){const n=2**(16-z),s=512/n;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=feinU(x*n+i,y*n+j),b=await A.ausKiste(u);if(b)try{const m=await createImageBitmap(b);g.drawImage(m,i*s,j*s,s,s);m.close();if(n===1)echt.fill(1);else echt[j*2+i]=1}catch{}}if(z===16)for(let j=0;j<2;j++)for(let i=0;i<2;i++)if(await mal(nahU(x*2+i,y*2+j),i*256,j*256,256))echt[j*2+i]=1}
  const q=2**(16-z)/512,k16=2**(16-GZ),L0=X0*k16,O0=Y0*k16,R0=(X0+GW)*k16,U0=(Y0+GH)*k16,rand=Math.min(1.5,(R0-L0)*.14),x6=x*2**(16-z),y6=y*2**(16-z),br=2**(16-z);
  const leck=grob&&!grund;if(leck)luecke=true;const innen=!leck&&x6-L0>=rand&&y6-O0>=rand&&R0-x6-br>=rand&&U0-y6-br>=rand;c.grob=grob;if(roh&&innen)return c;
  const I=g.getImageData(0,0,512,512),D=I.data;
@@ -57,9 +58,9 @@ const landM=new Map();async function landschaft(z,x,y){const k=z+'/'+x+'/'+y;if(
  if(da){landM.set(k,C);while(landM.size>40)landM.delete(landM.keys().next().value)}return C}
 // Eine Kachel der Stufe 15 (rund 800 m). Die Baeume sind gemischt, so reicht fuer die Ferne der vordere Teil der Liste
 // Fertig bepflanzte Kacheln liegen beim Gebiet im Handyspeicher. Die Pruefzahl aendert sich mit Pisten, Haeusern und Luftbild
-async function pruefzahl(x,y){let h=2166136261;const m=v=>{h=Math.imul(h^v,16777619)};m(5);m(UE*100);m(DZ);for(const{p,b,k}of SPERR){if(k[2]<x-.06||k[0]>x+1.06||k[3]<y-.06||k[1]>y+1.06)continue;m(b);for(let i=0;i<p.length;i++)m(Math.round((p[i]-(i&1?y:x))*4096))}
+async function pruefzahl(x,y){let h=2166136261;const m=v=>{h=Math.imul(h^v,16777619)};m(6);m(UE*100);m(DZ);for(const{p,b,k}of SPERR){if(k[2]<x-.06||k[0]>x+1.06||k[3]<y-.06||k[1]>y+1.06)continue;m(b);for(let i=0;i<p.length;i++)m(Math.round((p[i]-(i&1?y:x))*4096))}
  for(let i=0;i<4;i++)m(await kiste.match(adr(feinU(x*2+(i&1),y*2+(i>>1))),{ignoreVary:true,ignoreSearch:true})?7:3);return String(h>>>0)}
-const N=88;async function pflanzen(x,y){const ort=adr(`baum/${x}/${y}`);let pz;
+const N=104;async function pflanzen(x,y){const ort=adr(`baum/${x}/${y}`);let pz;
  if(kiste)try{pz=await pruefzahl(x,y);const a=await kiste.match(ort);if(a&&a.headers.get('X-Pruef')===pz){const d=await a.arrayBuffer();return{x:x*2,y:y*2,h:+a.headers.get('X-Hoehe'),n:d.byteLength/12,d:new Uint8Array(d),leer:false}}}catch{}
  const c=await winter(15,x,y,true),k=leinwand(N,N),g=k.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(c,0,0,N,N);const D=g.getImageData(0,0,N,N).data,me=1/(40075016.7*COS)*65536,P=[];
  const H=await hoehe(x/32768,y/32768,1/32768),GX=new Float32Array(16641),GY=new Float32Array(16641),RL=await relief(15,x,y,[GX,GY]),leer=!!c.grob;
@@ -96,7 +97,7 @@ async function sonnenFeld(b){if(SF)return SF;const mx=(lo,z)=>(lo+180)/360*2**z*
 function verdeckt(S,x,y,sx,sy,te){const{H,W,Ho,mpp,max}=S,h0=H[(y|0)*W+(x|0)]+3;let m=-9;for(let d=1.2,s=1;d<9000/mpp;d+=s,s=Math.min(3,s*1.025)){const X=x+sx*d,Y=y+sy*d;if(X<0||Y<0||X>=W-1||Y>=Ho-1)break;const a=X|0,b=Y|0,p=X-a,q=Y-b,i=b*W+a,h=(H[i]*(1-p)+H[i+1]*p)*(1-q)+(H[i+W]*(1-p)+H[i+W+1]*p)*q,D=d*mpp,t=(h-h0)/D;if(t>m){m=t;if(m>te+.02)return 1}if(h0+D*te>max)break}return m<te-.015?0:(m-te+.015)/.035}
 async function sonne(d){const S=await sonnenFeld(d.box),{w,h,M,mpp}=S,te=Math.tan(d.el),sx=Math.sin(d.az),sy=-Math.cos(d.az),N=new Uint8Array(w*h);
  if(d.el<=0)N.fill(255);else for(let y=0;y<h;y++)for(let x=0;x<w;x++)N[y*w+x]=255*verdeckt(S,x+M,y+M,sx,sy,te);
- const c=leinwand(w,h),g=c.getContext('2d'),I=g.createImageData(w,h),D=I.data,r=Math.round(1500/mpp);for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){const s=N[i]/255,e=Math.min(1,Math.min(x,y,w-1-x,h-1-y)/r),o=i*4;if(d.live){D[o]=20;D[o+1]=38;D[o+2]=82;D[o+3]=255*e*d.live*s}else{D[o]=255-240*s;D[o+1]=196-166*s;D[o+2]=70+10*s;D[o+3]=255*e*(.17+.36*s)}}
+ const c=leinwand(w,h),g=c.getContext('2d'),I=g.createImageData(w,h),D=I.data,r=Math.round(1500/mpp);for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){const s=N[i]/255,e=Math.min(1,Math.min(x,y,w-1-x,h-1-y)/r),o=i*4;if(d.live){D[o]=20;D[o+1]=38;D[o+2]=82;D[o+3]=255*e*d.live*s}else{D[o]=255-240*s;D[o+1]=196-166*s;D[o+2]=70+10*s;D[o+3]=255*e*(.08+.38*s)}}
  g.putImageData(I,0,0);const k=x=>x/256/2**S.z,la=y=>Math.atan(Math.sinh(Math.PI*(1-2*k(y))))*180/Math.PI;
  return{N,w,h,x0:S.x0,y0:S.y0,z:S.z,png:await c.convertToBlob({type:'image/png'}),b:[la(S.y0+h),k(S.x0)*360-180,la(S.y0),k(S.x0+w)*360-180]}}
 async function sonnenzeiten(d){const S=await sonnenFeld(d.box);return d.L.map(([az,el])=>el>0&&verdeckt(S,d.x*2**S.z*256-S.x0+S.M,d.y*2**S.z*256-S.y0+S.M,Math.sin(az),-Math.cos(az),Math.tan(el))<.5)}

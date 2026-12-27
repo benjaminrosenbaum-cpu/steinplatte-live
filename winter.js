@@ -23,7 +23,7 @@ async function block(z,X,Y,W,H,schwelle,baum){const n=W*H,R=new Float32Array(n),
  await Promise.all([feld(LUFT,z,X,Y,W,H,(i,d,j)=>{if(!d||(d[j]>251&&d[j+1]>251&&d[j+2]>251)){leer[i]=1;fehlt++;R[i]=G[i]=B[i]=L[i]=150;return}R[i]=d[j];G[i]=d[j+1];B[i]=d[j+2];L[i]=.299*d[j]+.587*d[j+1]+.114*d[j+2]}),
   feld(HOEHE,hz,hx,hy,hw,hh,(i,d,j)=>{E[i]=d?d[j]*256+d[j+1]+d[j+2]/256-32768:0})]);
  E=weich(E,hw,hh,.8);const la=Math.atan(Math.sinh(Math.PI*(1-2*(Y+H/2)/256/2**z))),cell=40075016.7*Math.cos(la)/256/2**hz;
- const Lw=weich(L,W,H,1.2),Lm=weich(L,W,H,z>=16?7:z===15?4:2.5),ab=new Float32Array(n);{const g=weich(L,W,H,2);for(let i=0;i<n;i++)ab[i]=Math.abs(L[i]-g[i])}const sd=weich(ab,W,H,3);
+ const Lw=weich(L,W,H,1.2),gz=Math.max(1,2**(z-16)),Lm=weich(L,W,H,z>=16?7*gz:z===15?4:2.5),ab=new Float32Array(n);{const g=weich(L,W,H,2*gz);for(let i=0;i<n;i++)ab[i]=Math.abs(L[i]-g[i])}const sd=weich(ab,W,H,3*gz);
  const gx=new Float32Array(n),gy=new Float32Array(n),alt=new Float32Array(n),sh=new Float32Array(n),schnee=new Float32Array(n),wald=new Float32Array(n),eis=new Float32Array(n);
  const G0=Math.PI/180,lv=(az,el)=>[Math.sin(az*G0)*Math.cos(el*G0),-Math.cos(az*G0)*Math.cos(el*G0),Math.sin(el*G0)],[l0,l1,l2]=lv(305,38),[m0,m1,m2]=lv(250,55),flach=.75*Math.sin(38*Math.PI/180)+.25*Math.sin(55*Math.PI/180);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,fx=(X+x+.5)/k-hx-.5,fy=(Y+y+.5)/k-hy-.5,a=fx|0,b=fy|0,u=fx-a,v=fy-b,o=b*hw+a,q=(m)=>(E[m]*(1-u)+E[m+1]*u)*(1-v)+(E[m+hw]*(1-u)+E[m+hw+1]*u)*v;
@@ -34,9 +34,9 @@ async function block(z,X,Y,W,H,schwelle,baum){const n=W*H,R=new Float32Array(n),
   const gruen=ss(-10,2,G[i]-R[i]);if(leer[i])sc=1;else if(hoch<1&&sc<1)sc=Math.max(sc,(1-gruen)*.55*(1-hoch));
   const w=(steil<.035&&sd[i]<2.4&&Lm[i]<schwelle-4&&!leer[i])?1:0;schnee[i]=sc;eis[i]=w;wald[i]=hoch}
  // Wasser: nur zusammenhaengende glatte, ebene Flaechen
- const e2=weich(eis,W,H,z>=16?4:2);for(let i=0;i<n;i++)eis[i]=ss(.55,.8,e2[i]);
+ const e2=weich(eis,W,H,z>=16?4*gz:2);for(let i=0;i<n;i++)eis[i]=ss(.55,.8,e2[i]);
  for(let i=0;i<n;i++){const h=wald[i];wald[i]=(1-schnee[i])*(1-eis[i]);if(h>.5)wald[i]*=2*(1-h)}
- const ver=z>=16?[5,4]:[2,2];let sch=new Float32Array(n);for(let y=ver[1];y<H;y++)for(let x=ver[0];x<W;x++)sch[y*W+x]=wald[(y-ver[1])*W+x-ver[0]];sch=weich(sch,W,H,z>=16?2.2:1.2);
+ const ver=z>=16?[5*gz,4*gz]:[2,2];let sch=new Float32Array(n);for(let y=ver[1];y<H;y++)for(let x=ver[0];x<W;x++)sch[y*W+x]=wald[(y-ver[1])*W+x-ver[0]];sch=weich(sch,W,H,z>=16?2.2*gz:1.2);
  const O=new Uint8ClampedArray(n*4);
  for(let i=0;i<n;i++){const s=sh[i],d=kl((L[i]-Lm[i])/40,-1,1),t=kl((s-.45)/.62,0,1),q=.3*sch[i]*schnee[i];
   let r=(164+82*t+d*9)*(1-q*1.1),g=(192+58*t+d*9)*(1-q*.85),b=(222+33*t+d*9)*(1-q*.55);
@@ -44,14 +44,14 @@ async function block(z,X,Y,W,H,schwelle,baum){const n=W*H,R=new Float32Array(n),
   const hf=.6+.35*kl(s,.5,1.1);let R1=(18+.62*L[i]+d*26)*f,G1=(32+.8*L[i]+d*26)*f,B1=(30+.62*L[i]+d*26)*f;if(fels>0){const m=(52+.72*L[i]+d*30)*f;R1+=(m-R1)*fels;G1+=(m*1.01-G1)*fels;B1+=(m*1.06-B1)*fels}
   R1=R1*(1-p)+228*hf*p;G1=G1*(1-p)+236*hf*p;B1=B1*(1-p)+244*hf*p;const c=schnee[i];r=R1*(1-c)+r*c;g=G1*(1-c)+g*c;b=B1*(1-c)+b*c;
   const w=eis[i];r+=(160-r)*w;g+=(190-g)*w;b+=(214-b)*w;const dach=.75*ss(18,50,R[i]-G[i])*c*(leer[i]?0:1)*(alt[i]<1900?1:0);r+=(R[i]-r)*dach;g+=(G[i]-g)*dach;b+=(B[i]-b)*dach;O[i*4]=r;O[i*4+1]=g;O[i*4+2]=b;O[i*4+3]=255}
- if(!baum)return{O,W,H};
+ if(!baum)return{O,W,H,fehlt:fehlt/n};
  // Nahbild: doppelte Aufloesung aus dem echten Luftbild, Kronen, Schatten, Felsen und Wege bleiben erhalten, darauf liegt Schnee
- const W2=W*2,H2=H*2,Z=new Uint8ClampedArray(W2*H2*4),cr=t=>[((-.5*t+1)*t-.5)*t,((1.5*t-2.5)*t)*t+1,((-1.5*t+2)*t+.5)*t,((.5*t-.5)*t)*t],ga=cr(.25),gb=cr(.75);
+ const fu=z>16?1:2,W2=W*fu,H2=H*fu,Z=new Uint8ClampedArray(W2*H2*4),cr=t=>[((-.5*t+1)*t-.5)*t,((1.5*t-2.5)*t)*t+1,((-1.5*t+2)*t+.5)*t,((.5*t-.5)*t)*t],ga=cr(.25),gb=cr(.75);
  const hoch2=A=>{const T=new Float32Array(W2*H),U=new Float32Array(W2*H2);for(let y=0;y<H;y++)for(let x=0;x<W2;x++){const q=x&1?ga:gb,a=(x>>1)-(x&1?1:2);let v=0;for(let k=0;k<4;k++)v+=q[k]*A[y*W+kl(a+k,0,W-1)];T[y*W2+x]=v}
   for(let y=0;y<H2;y++){const q=y&1?ga:gb,a=(y>>1)-(y&1?1:2),r=[0,1,2,3].map(k=>kl(a+k,0,H-1)*W2);for(let x=0;x<W2;x++)U[y*W2+x]=q[0]*T[r[0]+x]+q[1]*T[r[1]+x]+q[2]*T[r[2]+x]+q[3]*T[r[3]+x]}return U};
  const tex=new Float32Array(n);for(let i=0;i<n;i++)tex[i]=ss(4.2,8.5,sd[i])*ss(3,13,G[i]-R[i]); // sonniger Laubwald ist hell, aber rau
- const tx=weich(tex,W,H,3),R2=hoch2(R),G2=hoch2(G),B2=hoch2(B);
- for(let y=0;y<H2;y++){const fy=kl((y+.5)/2-.5,0,H-1.001),b0=fy|0,v=fy-b0;for(let x=0;x<W2;x++){const fx=kl((x+.5)/2-.5,0,W-1.001),a0=fx|0,u=fx-a0,i=b0*W+a0,o=(y*W2+x)*4,m=A=>(A[i]*(1-u)+A[i+1]*u)*(1-v)+(A[i+W]*(1-u)+A[i+W+1]*u)*v;
+ const tx=weich(tex,W,H,3*gz),[R2,G2,B2]=fu>1?[hoch2(R),hoch2(G),hoch2(B)]:[R,G,B];
+ for(let y=0;y<H2;y++){const fy=kl((y+.5)/fu-.5,0,H-1.001),b0=fy|0,v=fy-b0;for(let x=0;x<W2;x++){const fx=kl((x+.5)/fu-.5,0,W-1.001),a0=fx|0,u=fx-a0,i=b0*W+a0,o=(y*W2+x)*4,m=A=>(A[i]*(1-u)+A[i+1]*u)*(1-v)+(A[i+W]*(1-u)+A[i+W+1]*u)*v;
   const p=y*W2+x,r0=R2[p],g0=G2[p],b1=B2[p],l=.299*r0+.587*g0+.114*b1,lm=m(Lm),al=m(alt),s=m(sh),le=m(leer),ho=ss(1950,2150,al),dl=l-lm;
   let c=ss(schwelle-12,schwelle+14,.34*l+.46*m(Lw)+.2*lm-2)*ss(schwelle-20,schwelle+2,lm);c*=1-.88*m(tx)*(1-ss(26,60,dl));if(ho>0){const f2=ss(-34,-8,dl);c=c*(1-ho)+Math.max(c*.7,.25+.75*f2)*ho}if(le>.3)c=1;
   // Wald: Farben des Fotos, winterlich entsaettigt, Schnee auf den besonnten Kronen
@@ -60,13 +60,15 @@ async function block(z,X,Y,W,H,schwelle,baum){const n=W*H,R=new Float32Array(n),
   const t=kl((s-.45)/.62,0,1),d=dl<0?-.75*(1-Math.exp(dl/26)):Math.min(1,dl/34),ko=(hash(X*2+x,Y*2+y,5)-.5)*3.2,q=.3*m(sch);let rs=(168+80*t+d*17+ko)*(1-q*1.1),gs=(195+56*t+d*15.500+ko)*(1-q*.85),bs=(224+31*t+d*11+ko)*(1-q*.55);
   const w=m(eis);rs+=(160-rs)*w;gs+=(190-gs)*w;bs+=(214-bs)*w;const da2=.8*ss(18,50,r0-g0)*(1-le)*(al<1900?1:0);rs+=(r0-rs)*da2;gs+=(g0-gs)*da2;bs+=(b1-bs)*da2;
   Z[o]=r+(rs-r)*c;Z[o+1]=g+(gs-g)*c;Z[o+2]=b+(bs-b)*c;Z[o+3]=255}}
- return{O:Z,W:W2,H:H2}}
+ return{O:Z,W:W2,H:H2,fehlt:fehlt/n}}
 async function bild(b,x,y,w,h,q){const c=new OffscreenCanvas(w,h),g=c.getContext('2d');g.putImageData(new ImageData(b.O,b.W,b.H),-x,-y);return c.convertToBlob({type:'image/jpeg',quality:q})}
 // Schwelle zwischen dunklem Wald und offener Flaeche aus dem Gebiet selbst bestimmen (Otsu)
 async function schwelle(z,T){const h=new Float64Array(256);let n=0;await Promise.all(T.map(async([x,y])=>{const d=await kachel(LUFT(z,x,y));if(!d)return;const L=new Float32Array(65536);for(let i=0;i<65536;i++)L[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];const m=weich(L,256,256,2.5);for(let i=0;i<65536;i+=5)if(m[i]<200&&d[i*4+1]>=d[i*4]-4){h[m[i]|0]++;n++}}));
  if(n<5000)return 62;let s=0,sb=0,wb=0,best=0,t=62;for(let i=0;i<256;i++)s+=i*h[i];for(let i=0;i<256;i++){wb+=h[i];if(!wb||wb===n)continue;sb+=i*h[i];const a=sb/wb,b=(s-sb)/(n-wb),v=wb*(n-wb)*(a-b)**2;if(v>best){best=v;t=i}}return kl(t,50,92)}
 
-onmessage=async e=>{const a=e.data;try{
+// Nahstufe: ein Kartenstueck der Stufe 17 aus dem feinsten Luftbild (rund 40 cm je Bildpunkt)
+async function nahstueck(a){const kiste=await caches.open(a.kiste),u=new URL(`${a.ordner}/foto17/${a.x}/${a.y}.jpg`,a.basis).href;if(await kiste.match(u))return{da:true};const r=40,b=await block(18,a.x*512-r,a.y*512-r,512+2*r,512+2*r,a.schwelle,true);if(b.fehlt>.15)return{leer:true};await kiste.put(u,new Response(await bild(b,r,r,512,512,.8),{headers:{'Content-Type':'image/jpeg'}}));return{neu:true}}
+onmessage=async e=>{const a=e.data;if(a.nah){try{postMessage({art:'nah',x:a.x,y:a.y,...await nahstueck(a)})}catch{postMessage({art:'nah',x:a.x,y:a.y,fehler:true})}return}try{
  const kiste=await caches.open(a.kiste),da0=new Set((await kiste.keys()).map(r=>r.url)),voll=u=>new URL(u,a.basis).href,rein=(u,b)=>kiste.put(voll(u),new Response(b,{headers:{'Content-Type':'image/jpeg'}}));
  let t=a.schwelle;if(!t){t=await schwelle(a.gz,a.probe);postMessage({art:'schwelle',t})}
  let n=0;const melde=(u,b)=>postMessage({art:'fertig',u,b,n:++n,geladen});
