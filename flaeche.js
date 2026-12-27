@@ -56,9 +56,25 @@ const N=88;async function pflanzen(x,y){const c=await winter(15,x,y,true),k=lein
  P.sort((a,b)=>a[0]-b[0]);const F=new Float32Array(P.length*5);P.forEach((p,i)=>F.set([p[1],p[2],p[3],p[4],p[5]],i*5));const mh=await hoehe(x/32768,y/32768,1/32768);return{x:x*2,y:y*2,h:mh(.5,.5)*UE,n:P.length,d:F,leer}}
 // ---------- Auftraege der Reihe nach, abgebrochene werden uebersprungen ----------
 const auftrag=[];let laeuft=false;
-async function los(){if(laeuft)return;laeuft=true;while(auftrag.length){const a=auftrag.shift();try{if(a.art==='kachel'){const b=await winter(a.z,a.x,a.y);postMessage({i:a.i,b},[b])}else{const t=await pflanzen(a.x,a.y);postMessage({i:a.i,t},[t.d.buffer])}}catch(e){postMessage({i:a.i,f:String(e)})}}laeuft=false}
+async function los(){if(laeuft)return;laeuft=true;while(auftrag.length){const a=auftrag.shift();try{if(a.art==='kachel'){const b=await winter(a.z,a.x,a.y);postMessage({i:a.i,b},[b])}else if(a.art==='sonne'||a.art==='zeiten'){postMessage({i:a.i,r:await(a.art==='sonne'?sonne(a):sonnenzeiten(a))})}else{const t=await pflanzen(a.x,a.y);postMessage({i:a.i,t},[t.d.buffer])}}catch(e){postMessage({i:a.i,f:String(e)})}}laeuft=false}
 let bereit;onmessage=async({data:d})=>{if(d.art==='start'){bereit=(async()=>{({GZ,X0,Y0,GW,GH,ORD,ST,COS,DZ,VOLL,UE,BASIS,bloecke}=d);A={ausKiste,feldZ,hoeheIn,vorab:d.vorab};try{if(d.kiste)kiste=await caches.open(d.kiste)}catch{}try{hKiste=await caches.open('hoehe-v1')}catch{}})();return}
  if(d.art==='sperr'){SPERR=d.l;return}if(d.art==='bild'){offen.get(d.i)?.(d.b);offen.delete(d.i);return}
  if(d.art==='weg'){const k=auftrag.findIndex(a=>a.i===d.i);if(k>=0)auftrag.splice(k,1);return}
  if(d.art==='neu'){if(d.u)bm.delete(d.u);return}
  await bereit;auftrag.push(d);los()};
+// ---------- Sonne und Schatten: vom Gelaende verdeckte Sonne, gerechnet aus den Hoehen ----------
+let SF=null;
+async function sonnenFeld(b){if(SF)return SF;const mx=(lo,z)=>(lo+180)/360*2**z*256,my=(la,z)=>(1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2*2**z*256;
+ let z=12;if((mx(b[3],z)-mx(b[1],z))*(my(b[0],z)-my(b[2],z))>5e5)z=11;const mpp=156543.034*COS/2**z,M=Math.round(9000/mpp),R=Math.round(1800/mpp);
+ const x0=Math.floor(mx(b[1],z))-R,y0=Math.floor(my(b[2],z))-R,w=Math.ceil(mx(b[3],z))+R-x0,h=Math.ceil(my(b[0],z))+R-y0,W=w+2*M,Ho=h+2*M,H=new Float32Array(W*Ho).fill(-500);let max=0;
+ for(let ty=Math.floor((y0-M)/256);ty*256<y0-M+Ho;ty++)for(let tx=Math.floor((x0-M)/256);tx*256<x0-M+W;tx++){let F;try{F=await feldZ(z,tx,ty)}catch{continue}
+  for(let j=0;j<256;j++){const y=ty*256+j-y0+M;if(y<0||y>=Ho)continue;for(let i=0;i<256;i++){const x=tx*256+i-x0+M;if(x<0||x>=W)continue;const v=F[j*256+i];H[y*W+x]=v;if(v>max)max=v}}}
+ return SF={z,mpp,M,x0,y0,w,h,W,Ho,H,max}}
+// Verdeckung an einer Stelle: 0 = volle Sonne, 1 = Schatten; am Rand weich
+function verdeckt(S,x,y,sx,sy,te){const{H,W,Ho,mpp,max}=S,h0=H[(y|0)*W+(x|0)]+3;let m=-9;for(let d=1.2,s=1;d<9000/mpp;d+=s,s=Math.min(3,s*1.025)){const X=x+sx*d,Y=y+sy*d;if(X<0||Y<0||X>=W-1||Y>=Ho-1)break;const a=X|0,b=Y|0,p=X-a,q=Y-b,i=b*W+a,h=(H[i]*(1-p)+H[i+1]*p)*(1-q)+(H[i+W]*(1-p)+H[i+W+1]*p)*q,D=d*mpp,t=(h-h0)/D;if(t>m){m=t;if(m>te+.02)return 1}if(h0+D*te>max)break}return m<te-.015?0:(m-te+.015)/.035}
+async function sonne(d){const S=await sonnenFeld(d.box),{w,h,M,mpp}=S,te=Math.tan(d.el),sx=Math.sin(d.az),sy=-Math.cos(d.az),N=new Uint8Array(w*h);
+ if(d.el<=0)N.fill(255);else for(let y=0;y<h;y++)for(let x=0;x<w;x++)N[y*w+x]=255*verdeckt(S,x+M,y+M,sx,sy,te);
+ const c=leinwand(w,h),g=c.getContext('2d'),I=g.createImageData(w,h),D=I.data,r=Math.round(1500/mpp);for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){const s=N[i]/255,e=Math.min(1,Math.min(x,y,w-1-x,h-1-y)/r),o=i*4;D[o]=255-240*s;D[o+1]=196-166*s;D[o+2]=70+10*s;D[o+3]=255*e*(.17+.36*s)}
+ g.putImageData(I,0,0);const k=x=>x/256/2**S.z,la=y=>Math.atan(Math.sinh(Math.PI*(1-2*k(y))))*180/Math.PI;
+ return{N,w,h,x0:S.x0,y0:S.y0,z:S.z,png:await c.convertToBlob({type:'image/png'}),b:[la(S.y0+h),k(S.x0)*360-180,la(S.y0),k(S.x0+w)*360-180]}}
+async function sonnenzeiten(d){const S=await sonnenFeld(d.box);return d.L.map(([az,el])=>el>0&&verdeckt(S,d.x*2**S.z*256-S.x0+S.M,d.y*2**S.z*256-S.y0+S.M,Math.sin(az),-Math.cos(az),Math.tan(el))<.5)}
