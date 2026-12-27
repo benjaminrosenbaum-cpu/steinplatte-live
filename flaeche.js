@@ -21,16 +21,17 @@ async function winter(z,x,y,roh){const c=leinwand(512,512),g=c.getContext('2d'),
  const q=2**(16-z)/512,k16=2**(16-GZ),L0=X0*k16,O0=Y0*k16,R0=(X0+GW)*k16,U0=(Y0+GH)*k16,rand=Math.min(1.5,(R0-L0)*.14),x6=x*2**(16-z),y6=y*2**(16-z),br=2**(16-z);
  const innen=x6-L0>=rand&&y6-O0>=rand&&R0-x6-br>=rand&&U0-y6-br>=rand;c.grob=grob;if(roh&&innen)return c;
  const I=g.getImageData(0,0,512,512),D=I.data;
- // Wald im Bild in der Farbe der stehenden Baeume malen, damit nah und fern gleich aussehen
- if(!roh)for(let o=0;o<D.length;o+=4){if(!D[o+3])continue;const R=D[o],G=D[o+1],B=D[o+2],l=.299*R+.587*G+.114*B,w=Math.min(1,Math.max(0,(G-B+5)/7))*Math.min(1,Math.max(0,(190-l)/34))*.88;
-  if(w>0){const h=Math.max(.93,Math.min(1.16,1+(l-80)/330));D[o]=R+(WF[0]*h-R)*w;D[o+1]=G+(WF[1]*h-G)*w;D[o+2]=B+(WF[2]*h-B)*w}}
+ // Wald im Bild in der Farbe der stehenden Baeume malen, damit nah und fern gleich aussehen; einzelne Kronen und Luecken als Struktur
+ const KR=Math.min(52,1/(2.2*q));
+ if(!roh)for(let o=0;o<D.length;o+=4){if(!D[o+3])continue;const R=D[o],G=D[o+1],B=D[o+2],l=.299*R+.587*G+.114*B,w=Math.min(1,Math.max(0,(G-B+5)/7))*Math.min(1,Math.max(0,(190-l)/34))*.94;
+  if(w>0){const i=o>>2,X=x6+(i&511)*q,Y=y6+(i>>9)*q,h=Math.max(.8,Math.min(1.5,1+(l-80)/200))*(.68+.64*rausch(X*KR,Y*KR));D[o]=R+(WF[0]*h-R)*w;D[o+1]=G+(WF[1]*h-G)*w;D[o+2]=B+(WF[2]*h-B)*w}}
  // Berge plastisch: Sonnenhaenge heller, Schattenhaenge dunkler und etwas blauer
- if(!roh){const S=await relief(z,x,y);for(let j=0,o=0;j<512;j++)for(let i=0;i<512;i++,o+=4){if(!D[o+3])continue;const s=lichtAn(S,(i+.5)/512,(j+.5)/512);if(s<1){const t=1-s;D[o]*=1-t*1.12;D[o+1]*=1-t*.96;D[o+2]*=1-t*.72}else{D[o]*=s;D[o+1]*=s;D[o+2]*=s}}}
+ if(!roh){const S=await relief(z,x,y);for(let j=0,o=0;j<512;j++)for(let i=0;i<512;i++,o+=4){if(!D[o+3])continue;let s=lichtAn(S,(i+.5)/512,(j+.5)/512);if(z>14&&D[o]>150){const X=x6+i*q,Y=y6+j*q;s*=.955+.06*rausch(X*34+Y*9,Y*70)+.03*rausch(X*110,Y*110)}if(s<1){const t=1-s;D[o]*=1-t*1.12;D[o+1]*=1-t*.96;D[o+2]*=1-t*.72}else{D[o]*=s;D[o+1]*=s;D[o+2]*=s}}}
  // jenseits des Luftbilds geht die berechnete Landschaft weiter, der Uebergang ist weich und unregelmaessig
  if(!innen){const Q=await landschaft(z,x,y);for(let j=0,o=0;j<512;j++)for(let i=0;i<512;i++,o+=4){const X=x6+i*q,Y=y6+j*q,d=Math.min(X-L0,Y-O0,R0-X,U0-Y);let t=d<=0||!D[o+3]?0:1;if(t&&d<rand){t=Math.max(0,Math.min(1,d/rand*1.7-.7*rausch(X*2.6,Y*2.6)));t=t*t*(3-2*t)}
    if(t<1){const fx=Math.min(254.99,i/2),fy=Math.min(254.99,j/2),a=fx|0,b=fy|0,u=fx-a,v=fy-b,p=(b*256+a)*3;for(let e=0;e<3;e++){const m=(Q[p+e]*(1-u)+Q[p+3+e]*u)*(1-v)+(Q[p+768+e]*(1-u)+Q[p+771+e]*u)*v;D[o+e]=m+(D[o+e]-m)*t}D[o+3]=255}}}
  g.putImageData(I,0,0);return roh?c:c.transferToImageBitmap()}
-const WF=[112,136,128];
+const WF=[58,84,68];
 // Licht und Schatten an den Haengen (Licht aus Richtung der Sonne, nachts vom Mond im Nordwesten) aus den Hoehen, an Kachelgrenzen nahtlos: 129 x 129 Werte, 1 = eben
 let LICHT=[-.819*Math.cos(.62),-.574*Math.cos(.62),Math.sin(.62)],LK=1;
 async function relief(z,x,y,G){const S=new Float32Array(16641).fill(1),zh=Math.min(z,DZ),f=2**(zh-z),n=128,mp=40075016.7*COS/2**zh/256,d=Math.max(1.2,256*f/n*.8,22/mp),K=new Map(),
