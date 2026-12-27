@@ -757,7 +757,7 @@ body.hell,body.hell #map{background:#e3ecf4}
  <h3>GPS-Daten</h3><p>Hast du mit einer anderen App oder Uhr aufgezeichnet? Lies die GPX-Datei ein, dann werden die Abfahrten daraus erkannt. Deine GPS-Daten bleiben auf diesem Handy.</p><input type="file" id="gpxf" hidden><button class="breit" id="gpxb">GPX-Datei auswerten</button><button class="breit" id="gpx" hidden>Spur dieses Tages als GPX sichern</button><p id="gpxs" hidden></p>
  <button class="breit" id="weg" hidden>Karten anderer Gebiete vom Handy löschen</button><button class="breit" id="neu">Pistendaten neu laden</button><button class="breit" id="demo">Probefahrt ohne GPS</button><button class="breit" id="leer">Heutige GPS-Spur löschen</button>
  <p>Pistenverlauf und Nummern stammen aus OpenStreetMap (© OpenStreetMap-Mitwirkende). Die Bäume stehen dort, wo das Luftbild Wald zeigt, sind aber gezeichnet und größer als in echt. Das Winterbild ist aus echten Luftbildern (basemap.at, Bayerische Vermessungsverwaltung, CC BY 4.0) und Höhendaten (Mapzen Terrain Tiles, data.gv.at) berechnet. Der Schnee zeigt nicht die aktuelle Schneelage. Die Pfeile auf den Pisten zeigen bergab: ein Winkel heißt unter 25 % steil, zwei 25 bis 40 %, drei darüber. Das Gefälle ist aus dem Geländemodell berechnet und nur ein Richtwert. In 3D sind die Berge um 15 % überhöht. Außerhalb der Steinplatte berechnet dein Handy das Winterbild selbst; jenseits der Grenze fehlt das Luftbild. Der Liftstatus wird tagsüber etwa alle 15 Minuten von den öffentlichen Seiten der Bergbahnen gelesen und kann sich verspäten. Ob eine Piste offen oder gesperrt ist, zeigt die App nicht. Es gelten die Schilder vor Ort.</p>
- <p>Version 20</p>
+ <p>Version 21</p>
  <button class="breit" id="zu">Zurück zur Karte</button></section>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -1141,11 +1141,11 @@ async function hoehenSichern(){const c=await hBox;if(!c)return;for(let z=8;z<=DZ
 let dreiD=null,dreiAn=false,dreiL=null;
 const laden1=u=>new Promise((ja,nein)=>{const e=document.createElement(/css$/.test(u)?'link':'script');if(e.tagName==='LINK'){e.rel='stylesheet';e.href=u}else e.src=u;e.onload=ja;e.onerror=()=>{e.remove();nein(Error(u))};document.head.append(e)});
 function blick(){const W=wege.filter(w=>!w.lift&&(!ST||((w.nr||w.name)&&w.ll.every(p=>p[0]<47.640&&p[1]>12.558)))),B=W.length?L.latLngBounds(W.flatMap(w=>w.ll)):GB,v=[0,0];for(const w of W){const a=w.m[0],b=w.m.at(-1);v[0]+=a[0]-b[0];v[1]+=a[1]-b[1]}
- const g=map.getSize(),un=$('panel').offsetHeight,m=Math.max(map.distance(B.getNorthWest(),B.getSouthWest()),map.distance(B.getNorthWest(),B.getNorthEast())),z=Math.log2(MPX*Math.min(g.x*1.25,g.y-un)/m)-1,c=B.getCenter();return{center:[c.lng,c.lat],zoom:Math.max(10,Math.min(14.6,z)),pitch:60,bearing:Math.hypot(...v)?Math.atan2(v[0],v[1])*180/Math.PI:0}}
+ const g=map.getSize(),un=$('panel').offsetHeight,m=Math.max(map.distance(B.getNorthWest(),B.getSouthWest()),map.distance(B.getNorthWest(),B.getNorthEast())),z=Math.log2(MPX*Math.min(g.x*1.25,g.y-un)/m)-1,c=B.getCenter();return{center:[c.lng,c.lat],zoom:Math.max(10,Math.min(14.6,z)),grenze:[B.getWest(),B.getSouth(),B.getEast(),B.getNorth()],pitch:60,bearing:Math.hypot(...v)?Math.atan2(v[0],v[1])*180/Math.PI:0}}
 function dreiAus(t){dreiAn=false;$('map').classList.remove('d3');$('b3').textContent='3D';$('b3').setAttribute('aria-label','Auf 3D umschalten');$('bheim').hidden=true;if(dreiD){dreiD.an(false);const c=dreiD.map.getCenter();map.setView([c.lat,c.lng],Math.max(map.getMinZoom(),dreiD.map.getZoom()+1),{animate:false})}if(t)melden(t)}
 async function dreiEin(){if(!wege.length)return;if(!dreiL&&!document.createElement('canvas').getContext('webgl2')){melden('Dieser Browser kann kein 3D, du siehst die flache Karte');return}if(!dreiL){if(!$('map3d')){const e=document.createElement('div');e.id='map3d';for(const n of['mousedown','pointerdown','touchstart','dblclick','wheel','click','contextmenu'])e.addEventListener(n,x=>x.stopPropagation());map.getContainer().append(e)}
   dreiL=(async()=>{melden('3D-Berge werden geladen …',30000);await laden1('maplibre-5.24.2.css');if(!window.maplibregl)await laden1('maplibre-5.24.2.js');if(!window.Drei)await laden1('drei.js');
-   dreiD=await Drei({GB,GZ,X0,Y0,GW,GH,ORD,ST,COS,MPX,DZ,teile,ausKiste,hoehenBild,hoehe:hoeheKachel,weit:3.4,blick,wege:()=>wege,text:wegText,panel:()=>$('panel').offsetHeight+16,haeuserDa:()=>lager.get('haeuser'),gezogen(){if(laeuft||demo){folgen=false;$('stext').textContent='Zu mir'}},ausfall(){dreiAus('3D ging nicht mehr, weiter mit der flachen Karte');dreiL=null;dreiD=null;$('map3d')?.remove()}});window.__drei=dreiD;dreiD.spur(spurP,true);dreiD.neu()})()}
+   dreiD=await Drei({GB,GZ,X0,Y0,GW,GH,ORD,ST,COS,MPX,DZ,teile,ausKiste,hoehenBild,hoehe:hoeheKachel,blick,wege:()=>wege,text:wegText,panel:()=>$('panel').offsetHeight+16,haeuserDa:()=>lager.get('haeuser'),gezogen(){if(laeuft||demo){folgen=false;$('stext').textContent='Zu mir'}},ausfall(){dreiAus('3D ging nicht mehr, weiter mit der flachen Karte');dreiL=null;dreiD=null;$('map3d')?.remove()}});window.__drei=dreiD;dreiD.spur(spurP,true);dreiD.neu()})()}
  try{await dreiL}catch(e){console.warn(e);dreiL=null;dreiD=null;$('map3d')?.remove();dreiAus('3D lässt sich gerade nicht laden');return}
  dreiAn=true;$('map').classList.add('d3');$('b3').textContent='2D';$('b3').setAttribute('aria-label','Auf flache Karte umschalten');$('bheim').hidden=false;dreiD.an(true);if(aktuell)dreiD.hell(aktuell);if(letzte&&punkt){dreiD.hier(letzte.la,letzte.lo,fahrt,folgen&&GB.contains([letzte.la,letzte.lo]),false);pfeil()}
  melden(mem.get('sp_3dh')?'3D ist an':'Mit zwei Fingern drehen und kippen',mem.get('sp_3dh')?900:6000);mem.set('sp_3dh',1)}
@@ -1236,7 +1236,7 @@ function spurSichern(k,P){const o=[];let t=0,y=0,x=0;for(const p of P){const T=M
  if(mem.set(SK(k),{v:1,p:o}))return true;$('unter').textContent='Achtung: Der Handyspeicher ist voll, die Abfahrten werden nicht gespeichert.';return false}
 let tag=heute(),spurP=spurLesen(tag),vMerk=0,gesichert=0,gerechnet=0,erg=null;
 function merken(f){if(demo)return;const k=heute();if(k!==tag){spurSichern(tag,spurP);tag=k;spurP=spurLesen(tag);erg=null}
- if(f.acc>65)return;vMerk=Math.max(vMerk,f.v||0);const l=spurP.at(-1);
+ if(f.acc>65||!imGebiet(f))return;vMerk=Math.max(vMerk,f.v||0);const l=spurP.at(-1);
  if(l){if(f.t<=l.t)return;const a=xy(l.la,l.lo),b=xy(f.la,f.lo);if(Math.hypot(a[0]-b[0],a[1]-b[1])<6&&f.t-l.t<8000)return}
  const p={t:f.t,la:f.la,lo:f.lo,alt:f.alt??null,v:vMerk};vMerk=0;spurP.push(p);spurDazu(p,l);
  if(f.t-gesichert>15000||f.t<gesichert){gesichert=f.t;spurSichern(tag,spurP)}
@@ -1245,7 +1245,8 @@ addEventListener('pagehide',()=>{if(spurP.length&&laeuft)spurSichern(tag,spurP)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&spurP.length&&laeuft)spurSichern(tag,spurP)});
 
 // ---------- Auswertung: Lifte, Abfahrten und Luecken aus der Spur ----------
-function auswerten(P){const n=P.length,E=[];if(n<2||!wege.length)return E;
+const imGebiet=p=>alleG().some(g=>p.la>g.box[0]-.02&&p.la<g.box[2]+.02&&p.lo>g.box[1]-.03&&p.lo<g.box[3]+.03);
+function auswerten(P){P=P.filter(imGebiet);const n=P.length,E=[];if(n<2||!wege.length)return E;
  const LUECKE=90000,lifte=wege.filter(w=>w.lift),pisten=wege.filter(w=>!w.lift);
  for(const p of P)if(!p.m||p.w!==wege){p.m=xy(p.la,p.lo);p.w=wege;p.L=[];p.B=[];for(const w of lifte){if(fern(w,p.m)>=50)continue;const q=naechster(w,p.m);if(q.d<50)p.L.push([w.titel,q.d,q.k])}for(const w of pisten){if(fern(w,p.m)>=65)continue;const q=naechster(w,p.m);if(q.d<65)p.B.push([w,q.d])}}
  // geglaettete Hoehe, Tempo, Steigen und Richtung aus einem Fenster von +-15 s

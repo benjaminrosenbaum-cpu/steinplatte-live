@@ -10,10 +10,17 @@ const bm=new Map(),bild=(u,max)=>{if(bm.has(u)){const p=bm.get(u);bm.delete(u);b
 const leinwand=(w,h)=>{if(window.OffscreenCanvas)return new OffscreenCanvas(w,h);const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 const bloecke=A.teile.map((t,i)=>ST?{u:t.options.datei,x:X0+(i%2)*5,y:Y0+(i>>1)*5,w:5,h:5}:{u:t.options.datei,...t.options.block});
 const feinU=(x,y)=>ST?`bild/fein/${x}/${y}.webp`:`${ORD}/fein/${x}/${y}.jpg`;
-async function winter(z,x,y){const c=leinwand(512,512),g=c.getContext('2d'),f=2**(GZ-z),S=512/f;g.imageSmoothingQuality='high';
+async function winter(z,x,y,roh){const c=leinwand(512,512),g=c.getContext('2d'),f=2**(GZ-z),S=512/f;g.imageSmoothingQuality='high';
  for(const b of bloecke){const x0=(b.x-x*f)*S,y0=(b.y-y*f)*S;if(x0>=512||y0>=512||x0+b.w*S<=0||y0+b.h*S<=0)continue;const i=await bild(b.u,14);if(i)g.drawImage(i,x0,y0,b.w*S+.6,b.h*S+.6)}
  if(z>=15){const n=2**(16-z),s=512/n;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=feinU(x*n+i,y*n+j),b=await A.ausKiste(u);if(b)try{const m=await createImageBitmap(b);g.drawImage(m,i*s,j*s,s,s);m.close()}catch{}}}
- return c.transferToImageBitmap?c.transferToImageBitmap():createImageBitmap(c)}
+ if(roh)return c;
+ // Wald im Bild in der Farbe der stehenden Baeume malen, damit nah und fern gleich aussehen; Kartenrand weich auslaufen lassen
+ const I=g.getImageData(0,0,512,512),D=I.data,q=2**(16-z)/512,k16=2**(16-GZ),L0=X0*k16,O0=Y0*k16,R0=(X0+GW)*k16,U0=(Y0+GH)*k16,rand=Math.min(1.2,(R0-L0)*.12),x6=x*2**(16-z),y6=y*2**(16-z),nah=x6-L0<rand||y6-O0<rand||R0-x6-512*q<rand||U0-y6-512*q<rand;
+ for(let j=0,o=0;j<512;j++)for(let i=0;i<512;i++,o+=4){if(!D[o+3])continue;const R=D[o],G=D[o+1],B=D[o+2],l=.299*R+.587*G+.114*B,w=Math.min(1,Math.max(0,(G-B+5)/7))*Math.min(1,Math.max(0,(190-l)/34))*.88;
+  if(w>0){const h=Math.max(.62,Math.min(1.32,1+(l-mittel)/150));D[o]=R+(WF[0]*h-R)*w;D[o+1]=G+(WF[1]*h-G)*w;D[o+2]=B+(WF[2]*h-B)*w}
+  if(nah){const X=x6+i*q,Y=y6+j*q,d=Math.min(X-L0,Y-O0,R0-X,U0-Y)/rand;if(d<1){const t=d<0?0:d;D[o+3]*=t*t*(3-2*t)}}}
+ g.putImageData(I,0,0);return c.transferToImageBitmap?c.transferToImageBitmap():createImageBitmap(c)}
+const WF=[112,136,128];let mittel=100;
 const teil=u=>u.split('://')[1].split('?')[0].split('/').map(Number);
 maplibregl.addProtocol('winter',async p=>({data:await winter(...teil(p.url))}));
 maplibregl.addProtocol('hoehe',async p=>{const b=await A.hoehenBild(...teil(p.url));return{data:await b.arrayBuffer()}});
@@ -21,7 +28,7 @@ maplibregl.addProtocol('hoehe',async p=>{const b=await A.hoehenBild(...teil(p.ur
 const mp=m=>['interpolate',['exponential',2],['zoom'],9,m/(MPX/2/2**9),22,m/(MPX/2/2**22)],leer={type:'FeatureCollection',features:[]};
 const box=[GB.getWest(),GB.getSouth(),GB.getEast(),GB.getNorth()],rund={'line-cap':'round','line-join':'round'};
 const start=A.blick();
-const map=new maplibregl.Map({container:'map3d',attributionControl:false,pixelRatio:Math.min(2,devicePixelRatio||1),maxPitch:80,minZoom:9.5,maxZoom:17.6,fadeDuration:0,maxTileCacheZoomLevels:3,center:start.center,zoom:start.zoom,pitch:start.pitch,bearing:start.bearing,dragRotate:true,
+const map=new maplibregl.Map({container:'map3d',attributionControl:false,pixelRatio:Math.min(2,devicePixelRatio||1),maxPitch:76,minZoom:Math.max(9.5,start.zoom-.45),maxZoom:17.6,fadeDuration:0,maxTileCacheZoomLevels:3,center:start.center,zoom:start.zoom,pitch:start.pitch,bearing:start.bearing,dragRotate:true,
  canvasContextAttributes:{antialias:true},
  style:{version:8,sources:{
   hoehe:{type:'raster-dem',tiles:['hoehe://{z}/{x}/{y}'],encoding:'terrarium',tileSize:256,minzoom:6,maxzoom:DZ},
@@ -58,56 +65,59 @@ const nameBild=t=>{const id='t'+t;mess.font='600 12px system-ui,sans-serif';zeic
 const punkt=(p,e)=>({type:'Feature',properties:e,geometry:{type:'Point',coordinates:[p[1],p[0]]}}),weg=(k,e,fl)=>({type:'Feature',properties:e,geometry:fl?{type:'Polygon',coordinates:[k.map(p=>[p[1],p[0]])]}:{type:'LineString',coordinates:k.map(p=>[p[1],p[0]])}}),satz=(id,f)=>map.getSource(id).setData({type:'FeatureCollection',features:f});
 function daten(){const W=A.wege();if(!W.length)return;const S=[],nrn=new Set(),da=[],eng=!ST&&new Set(W.map(w=>w.nr)).size>40;
  satz('pisten',W.filter(w=>!w.lift).map(w=>weg(w.kurve,{f:w.farbe,fl:w.fl?1:0,r:w.route?1:0,i:W.indexOf(w)},w.fl)));
- satz('lifte',W.filter(w=>w.lift).map(w=>weg(w.ll,{f:w.zf||w.farbe,i:W.indexOf(w)})));
- for(const w of W)if(w.lift){const a=w.ll[0],b=w.ll.at(-1),m=k=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];if(w.auf!=null&&w.titel!=='Lift')S.push(punkt(m(.38),{a:'ampel',i:ampel(w.zf,w.auf)}));if(w.titel!=='Lift')S.push(punkt(m(.5),{a:'name',i:nameBild(w.titel)}))}
+ satz('lifte',W.filter(w=>w.lift&&w.ll.some(p=>GB.contains(p))).map(w=>weg(w.ll,{f:w.zf||w.farbe,i:W.indexOf(w)})));
+ for(const w of W)if(w.lift){if(!w.ll.some(p=>GB.contains(p)))continue;const a=w.ll[0],b=w.ll.at(-1),m=k=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];if(w.auf!=null&&w.titel!=='Lift')S.push(punkt(m(.38),{a:'ampel',i:ampel(w.zf,w.auf)}));if(w.titel!=='Lift')S.push(punkt(m(.5),{a:'name',i:nameBild(w.titel)}))}
   else if(w.nr){const i=w.m.length>>1,p=w.m[i];if(da.some(x=>x[0]===w.nr&&Math.hypot(x[1]-p[0],x[2]-p[1])<600))continue;da.push([w.nr,...p]);S.push(punkt(w.ll[i],{a:!eng&&!nrn.has(w.nr)?'nr1':'nr2',i:nrBild(String(w.nr),w.farbe)}));nrn.add(w.nr)}
  satz('schilder',S);pfeile()}
 const pfeile=()=>satz('pfeile',A.wege().flatMap(w=>w.pfeile||[]).map(k=>weg(k,{})));
 function haeuser(l){satz('haus',l.filter(g=>g.p.length>3).map(g=>({type:'Feature',properties:{h:g.h||5.5},geometry:{type:'Polygon',coordinates:[g.p.map(p=>[p[1]/1e5,p[0]/1e5])]}})))}
 // ---------- Baeume: stehen dort, wo das Winterbild Wald zeigt ----------
-const wald={id:'baeume',type:'custom',renderingMode:'3d',B:new Map(),
+const wald={id:'baeume',type:'custom',renderingMode:'3d',B:new Map(),loesche(k,t){if(t.v){this.gl.deleteVertexArray(t.v);this.gl.deleteBuffer(t.b)}this.B.delete(k)},
  onAdd(m,gl){const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x},P=this.P=gl.createProgram();
   gl.attachShader(P,sh(gl.VERTEX_SHADER,`#version 300 es
-in vec2 e;in vec4 o;in float s;uniform mat4 M;uniform vec3 re,ob;out vec2 t;out float l;
-void main(){float h=o.w;vec3 p=o.xyz+re*(e.x-.5)*h*.62+ob*(e.y*h-.6);gl_Position=M*vec4(p,1.);float k=floor(s);t=vec2((k+.03+.94*e.x)*.25,1.-e.y);l=.82+.3*(s-k);}`));
+in vec2 e;in vec4 o;in float s;uniform mat4 M;uniform vec3 re,ob;uniform float gr;out vec2 t;out float l;
+void main(){float h=o.w*gr;vec3 p=o.xyz+re*(e.x-.5)*h*.62+ob*(e.y*h-.6);gl_Position=M*vec4(p,1.);float k=floor(s);t=vec2((k+.03+.94*e.x)*.25,1.-e.y);l=.82+.3*(s-k);}`));
   gl.attachShader(P,sh(gl.FRAGMENT_SHADER,`#version 300 es
-precision mediump float;in vec2 t;in float l;uniform sampler2D B;out vec4 c;void main(){vec4 f=texture(B,t);if(f.a<.42)discard;c=vec4(f.rgb/f.a*l,1.);}`));
+precision mediump float;in vec2 t;in float l;uniform sampler2D B;uniform float ab;out vec4 c;void main(){vec4 f=texture(B,t);if(f.a<ab)discard;c=vec4(f.rgb/f.a*l,1.);}`));
   gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(P));
-  this.a=Object.fromEntries(['e','o','s'].map(n=>[n,gl.getAttribLocation(P,n)]));this.u=Object.fromEntries(['M','re','ob','B'].map(n=>[n,gl.getUniformLocation(P,n)]));
+  this.a=Object.fromEntries(['e','o','s'].map(n=>[n,gl.getAttribLocation(P,n)]));this.u=Object.fromEntries(['M','re','ob','B','gr','ab'].map(n=>[n,gl.getUniformLocation(P,n)]));
   this.q=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.q);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);
   const c=document.createElement('canvas');c.width=512;c.height=206;const g=c.getContext('2d');let z=7;const r=()=>(z=(z*16807)%2147483647)/2147483647; // vier Tannen mit Schnee
   for(let k=0;k<4;k++){const x=k*128+64;g.fillStyle='#4a392c';g.fillRect(x-4,186,8,20);const n=7+k%2;for(let i=n-1;i>=0;i--){const y1=30+(192-30)*(i+1)/n,y0=4+(192-30)*i/n*.93,b=(9+50*(i+1)/n)*(.92+.12*r());
     g.beginPath();g.moveTo(x,y0);g.lineTo(x+b,y1);for(let j=6;j>=-6;j--)g.lineTo(x+b*j/6.5,y1+(j&1?-7:3)*r());g.closePath();const f=g.createLinearGradient(x-b,0,x+b,0);f.addColorStop(0,'#456a55');f.addColorStop(.5,'#2c4d3d');f.addColorStop(1,'#1b352b');g.fillStyle=f;g.fill();
     g.save();g.clip();for(let j=0;j<16;j++){const a=(r()*2-1),yy=y0+(y1-y0)*(.45+.5*r());g.fillStyle=a<.1?'#f2f8fdee':'#c4d8e8dd';g.beginPath();g.ellipse(x+a*b*.85*(yy-y0)/(y1-y0),yy,b*.2,4.5,a*.55,0,7);g.fill()}g.restore()}}
   this.T=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,this.T);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);this.gl=gl},
- render(gl,a){if(!this.B.size||map.getZoom()<13.6)return;const V=a.defaultProjectionData.mainMatrix,b=map.getBearing()*Math.PI/180,p=map.getPitch()*Math.PI/180,E=1/65536,m=1/(40075016.7*COS)/E; // Einheit: eine Kachel der Stufe 16
+ render(gl,a){if(!this.B.size)return;const kl=map.transform.getCameraLngLat(),kh=map.transform.getCameraAltitude(),km=maplibregl.MercatorCoordinate.fromLngLat(kl),kx=km.x*65536,ky=km.y*65536;const V=a.defaultProjectionData.mainMatrix,b=map.getBearing()*Math.PI/180,p=map.getPitch()*Math.PI/180,E=1/65536,m=1/(40075016.7*COS)/E; // Einheit: eine Kachel der Stufe 16
   gl.useProgram(this.P);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.T);gl.uniform1i(this.u.B,0);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.disable(gl.STENCIL_TEST);
   gl.uniform3f(this.u.re,Math.cos(b)*m,Math.sin(b)*m,0);gl.uniform3f(this.u.ob,Math.sin(b)*Math.cos(p)*m,-Math.cos(b)*Math.cos(p)*m,Math.max(.35,Math.sin(p))*m);
   const{e,o,s}=this.a;
-  for(const t of this.B.values()){if(!t.n)continue;const M=new Float32Array(16);for(let i=0;i<4;i++){M[i]=V[i]*E;M[4+i]=V[4+i]*E;M[8+i]=V[8+i]*E;M[12+i]=V[i]*t.x*E+V[4+i]*t.y*E+V[12+i]}gl.uniformMatrix4fv(this.u.M,false,M);
+  for(const t of this.B.values()){if(!t.n)continue;const e6=1/m,weit=Math.hypot((t.x+1-kx)*e6,(t.y+1-ky)*e6,kh-t.h),f=Math.max(.09,Math.min(1,(1500/Math.max(1,weit-450))**1.35)),zahl=Math.ceil(t.n*f);gl.uniform1f(this.u.gr,f**-.4);gl.uniform1f(this.u.ab,f<.6?.3:.42);
+   const M=new Float32Array(16);for(let i=0;i<4;i++){M[i]=V[i]*E;M[4+i]=V[4+i]*E;M[8+i]=V[8+i]*E;M[12+i]=V[i]*t.x*E+V[4+i]*t.y*E+V[12+i]}gl.uniformMatrix4fv(this.u.M,false,M);
    if(!t.v){t.v=gl.createVertexArray();gl.bindVertexArray(t.v);gl.bindBuffer(gl.ARRAY_BUFFER,this.q);gl.enableVertexAttribArray(e);gl.vertexAttribPointer(e,2,gl.FLOAT,false,0,0);t.b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,t.b);gl.bufferData(gl.ARRAY_BUFFER,t.d,gl.STATIC_DRAW);t.d=null;gl.enableVertexAttribArray(o);gl.vertexAttribPointer(o,4,gl.FLOAT,false,20,0);gl.vertexAttribDivisor(o,1);gl.enableVertexAttribArray(s);gl.vertexAttribPointer(s,1,gl.FLOAT,false,20,16);gl.vertexAttribDivisor(s,1)}
-   else gl.bindVertexArray(t.v);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,t.n)}
+   else gl.bindVertexArray(t.v);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,zahl)}
   gl.bindVertexArray(null)}};
 const zz=(x,y,k)=>{let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(k,2147483647);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
-async function pflanzen(x,y){const b=await A.ausKiste(feinU(x,y));if(!b)return null;const N=44,m=await createImageBitmap(b),c=leinwand(N,N),g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(m,0,0,N,N);m.close();const D=g.getImageData(0,0,N,N).data,me=1/(40075016.7*COS)*65536,F=[];
- const H=await hoehe(x/65536,y/65536,1/65536); // liefert Hoehenfunktion fuer diese Kachel
- for(let j=0;j<N;j++)for(let i=0;i<N;i++){const o=(j*N+i)*4,l=.299*D[o]+.587*D[o+1]+.114*D[o+2],X=x*N+i,Y=y*N+j;if(l>168+(zz(X,Y,1)-.5)*26||D[o+2]>D[o+1]+2)continue;
-  const u=(i+zz(X,Y,2))/N,v=(j+zz(X,Y,3))/N,h=H(u,v);F.push(u,v,h*UE*me,(9+8*zz(X,Y,4))*(h>1750?.6:h>1500?.8:1)*UE,Math.floor(zz(X,Y,5)*4)+zz(X,Y,6)*.98)}
- return{x,y,n:F.length/5,d:new Float32Array(F)}}
+// Eine Kachel der Stufe 15 (rund 800 m). Die Baeume sind gemischt, so reicht fuer die Ferne der vordere Teil der Liste
+const N=88;async function pflanzen(x,y){const c=await winter(15,x,y,true),k=leinwand(N,N),g=k.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(c,0,0,N,N);const D=g.getImageData(0,0,N,N).data,me=1/(40075016.7*COS)*65536,P=[];
+ const H=await hoehe(x/32768,y/32768,1/32768);let leer=false;
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const o=(j*N+i)*4;if(D[o+3]<250){leer=true;continue}const l=.299*D[o]+.587*D[o+1]+.114*D[o+2],X=x*N+i,Y=y*N+j;if(l>168+(zz(X,Y,1)-.5)*26||D[o+2]>D[o+1]+2)continue;
+  const u=(i+zz(X,Y,2))/N,v=(j+zz(X,Y,3))/N,h=H(u,v);P.push([zz(X,Y,7),u*2,v*2,h*UE*me,(9+8*zz(X,Y,4))*(h>1750?.6:h>1500?.8:1)*UE,Math.floor(zz(X,Y,5)*4)+zz(X,Y,6)*.98])}
+ P.sort((a,b)=>a[0]-b[0]);const F=new Float32Array(P.length*5);P.forEach((p,i)=>F.set([p[1],p[2],p[3],p[4],p[5]],i*5));const mh=await hoehe(x/32768,y/32768,1/32768);return{x:x*2,y:y*2,h:mh(.5,.5)*UE,n:P.length,d:F,leer}}
 map.addLayer(wald,'namen');let sucht=false,nochmal=false;
-async function baeume(){if(sucht){nochmal=true;return}if(map.getZoom()<13.4||aus)return;sucht=true;try{const c=maplibregl.MercatorCoordinate.fromLngLat(map.getCenter()),r=A.weit,cx=c.x*65536,cy=c.y*65536,b=map.getBearing()*Math.PI/180,W=[];
-  for(let y=Math.floor(cy-r);y<=cy+r;y++)for(let x=Math.floor(cx-r);x<=cx+r;x++){const dx=x+.5-cx,dy=y+.5-cy,vor=dx*Math.sin(b)-dy*Math.cos(b),d=Math.hypot(dx,dy);if(d<r&&vor>-2.6)W.push([d-(vor>0?.8:0),x,y])}
-  W.sort((p,q)=>p[0]-q[0]);const soll=W.slice(0,46),S=new Set(soll.map(w=>w[1]+'/'+w[2]));let n=0;
-  for(const[,x,y]of soll){const k=x+'/'+y;if(wald.B.has(k))continue;const t=await pflanzen(x,y).catch(()=>null);if(!t)continue;wald.B.set(k,t);if(++n%6===0){map.triggerRepaint();await warte(0)}if(nochmal)break}
-  if(wald.B.size>70)for(const[k,t]of wald.B)if(!S.has(k)&&wald.B.size>56){if(t.v){wald.gl.deleteVertexArray(t.v);wald.gl.deleteBuffer(t.b)}wald.B.delete(k)}
-  map.triggerRepaint()}finally{sucht=false;if(nochmal){nochmal=false;baeume()}}}
+async function baeume(){if(sucht){nochmal=true;return}if(aus)return;sucht=true;try{const c=maplibregl.MercatorCoordinate.fromLngLat(map.getCenter()),cx=c.x*32768,cy=c.y*32768,r=6,k15=2**(15-GZ),W=[];
+  for(let y=Math.max(Math.floor(Y0*k15),Math.floor(cy-r));y<Math.min((Y0+GH)*k15,cy+r);y++)for(let x=Math.max(Math.floor(X0*k15),Math.floor(cx-r));x<Math.min((X0+GW)*k15,cx+r);x++){const d=Math.hypot(x+.5-cx,y+.5-cy);if(d<r)W.push([d,x,y])}
+  W.sort((p,q)=>p[0]-q[0]);const soll=W.slice(0,96),S=new Set(soll.map(w=>w[1]+'/'+w[2]));
+  for(const[,x,y]of soll){const k=x+'/'+y;if(wald.B.has(k))continue;if(aus)break;const t=await pflanzen(x,y).catch(()=>null);if(t){wald.B.set(k,t);map.triggerRepaint()}await warte(map.isMoving()?60:8);if(nochmal)break}
+  for(const[k,t]of wald.B)if(wald.B.size>110&&!S.has(k))wald.loesche(k,t)}finally{sucht=false;if(nochmal){nochmal=false;baeumeBald()}}}
 // ---------- Bedienung ----------
 // Eigene Kamerafahrt: easeTo von MapLibre fuehrt mit Gelaende die Hoehe der Kamera nicht nach
 let fahrtN=0;function fahr(z,ms,weich=t=>t*(2-t)){const n=++fahrtN,c=map.getCenter(),a={x:c.lng,y:c.lat,z:map.getZoom(),p:map.getPitch(),b:map.getBearing()},[x,y]=z.center||[a.x,a.y],db=z.bearing==null?0:((z.bearing-a.b)%360+540)%360-180,t0=performance.now();
  const s=()=>{if(n!==fahrtN||aus)return;const k=ms?Math.min(1,(performance.now()-t0)/ms):1,q=weich(k);map.jumpTo({center:[a.x+(x-a.x)*q,a.y+(y-a.y)*q],zoom:a.z+((z.zoom??a.z)-a.z)*q,pitch:a.p+((z.pitch??a.p)-a.p)*q,bearing:a.b+db*q,padding:unten()});if(k<1)requestAnimationFrame(s)};s()}
 let bT=0;const baeumeBald=()=>{if(!bT)bT=setTimeout(()=>{bT=0;baeume()},250)};
 let aus=false,hand=0,frei=false,ich=null,neuT=0,spurT=0;
-map.on('moveend',()=>{baeumeBald();if(hand>Date.now()+5000||map.isMoving())return;const c=map.getCenter(),x=Math.max(box[0],Math.min(box[2],c.lng)),y=Math.max(box[1],Math.min(box[3],c.lat));if(Math.hypot(x-c.lng,y-c.lat)>1e-4)fahr({center:[x,y]},300)});
+// Ausserhalb der Pisten sanft zurueckholen: nie direkt aus dem Kartenereignis heraus, sonst ruft es sich endlos selbst auf
+let klemmT=0;const klemmen=()=>{klemmT=0;if(aus)return;if(map.isMoving()||hand>Date.now()){klemmT=setTimeout(klemmen,250);return}const g=start.grenze,c=map.getCenter(),x=Math.max(g[0],Math.min(g[2],c.lng)),y=Math.max(g[1],Math.min(g[3],c.lat));if(Math.hypot(x-c.lng,y-c.lat)>4e-4)fahr({center:[x,y]},350)};
+map.on('moveend',()=>{baeumeBald();if(!klemmT)klemmT=setTimeout(klemmen,250)});
 for(const e of['mousedown','touchstart','wheel'])map.getCanvas().addEventListener(e,()=>{fahrtN++;hand=Date.now()+(e==='wheel'?800:1e9)},{passive:true});
 for(const e of['mouseup','touchend','touchcancel'])addEventListener(e,()=>{if(hand>Date.now()+5000)hand=Date.now()+900},{passive:true});
 map.on('dragstart',e=>{if(e.originalEvent)A.gezogen()});map.on('rotatestart',e=>{if(e.originalEvent)frei=true});
@@ -124,6 +134,6 @@ return{map,wald,daten,pfeile,haeuser,
  weg(){ich?.remove();ich=null},
  hell(w){satz('hell',w&&!w.lift&&!w.fl?[weg(w.kurve,{})]:w?[weg(w.ll,{})]:[])},
  spur(P,jetzt){if(!jetzt&&Date.now()-spurT<4000)return;spurT=Date.now();const F=[];let Q=[];P.forEach((p,i)=>{if(i&&p.t-P[i-1].t>90000){if(Q.length>1)F.push(weg(Q,{}));Q=[]}Q.push([p.la,p.lo])});if(Q.length>1)F.push(weg(Q,{}));satz('spur',F)},
- neu(){if(neuT)return;neuT=setTimeout(()=>{neuT=0;map.refreshTiles('winter');baeume()},5000)},
+ neu(){if(neuT)return;neuT=setTimeout(()=>{neuT=0;map.refreshTiles('winter');for(const[k,t]of wald.B)if(t.leer)wald.loesche(k,t);baeumeBald()},5000)},
  an(j){aus=!j;if(j){map.resize();baeume()}}}
 };
