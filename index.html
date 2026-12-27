@@ -690,7 +690,7 @@ html,body{margin:0;height:100%;overflow:hidden;font:16px/1.4 system-ui,-apple-sy
 #panel::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(115deg,var(--c) 0,transparent 62%);opacity:.8}
 #jetzt{display:flex;gap:12px;align-items:center;min-height:68px}
 #schild{flex:none;width:66px;height:66px;border-radius:50%;background:var(--c);border:3px solid #fff;box-shadow:0 4px 12px #0006;display:grid;place-items:center;font-size:32px;font-weight:800;line-height:1}
-#schild.klein{font-size:16px}#schild.mittel{font-size:25px}
+#schild.klein{font-size:18px}#schild.winzig{font-size:11px}#schild.mittel{font-size:25px}
 #text{flex:1;min-width:0}
 #titel{font-size:22px;font-weight:750;line-height:1.12;overflow-wrap:anywhere}
 #unter{font-size:15px;line-height:1.3;margin-top:3px;color:#ffffffe0}
@@ -758,7 +758,7 @@ body.hell,body.hell #map{background:#e3ecf4}
  <h3>GPS-Daten</h3><p>Hast du mit einer anderen App oder Uhr aufgezeichnet? Lies die GPX-Datei ein, dann werden die Abfahrten daraus erkannt. Deine GPS-Daten bleiben auf diesem Handy.</p><input type="file" id="gpxf" hidden><button class="breit" id="gpxb">GPX-Datei auswerten</button><button class="breit" id="gpx" hidden>Spur dieses Tages als GPX sichern</button><p id="gpxs" hidden></p>
  <button class="breit" id="weg" hidden>Karten anderer Gebiete vom Handy löschen</button><button class="breit" id="neu">Pistendaten neu laden</button><button class="breit" id="demo">Probefahrt ohne GPS</button><button class="breit" id="leer">Heutige GPS-Spur löschen</button>
  <p>Pistenverlauf und Nummern stammen aus OpenStreetMap (© OpenStreetMap-Mitwirkende). Die Bäume stehen dort, wo das Luftbild Wald zeigt, sind aber gezeichnet und größer als in echt. Das Winterbild ist aus echten Luftbildern (basemap.at, Bayerische Vermessungsverwaltung, CC BY 4.0) und Höhendaten (Mapzen Terrain Tiles, data.gv.at) berechnet. Der Schnee zeigt nicht die aktuelle Schneelage. Die Pfeile auf den Pisten zeigen bergab: ein Winkel heißt unter 25 % steil, zwei 25 bis 40 %, drei darüber. Das Gefälle ist aus dem Geländemodell berechnet und nur ein Richtwert. In 3D sind die Berge um 15 % überhöht. Rund um das Skigebiet ist die Landschaft nur aus den Höhendaten nachempfunden, Wald und Schnee stehen dort nicht genau wie in echt. Außerhalb der Steinplatte berechnet dein Handy das Winterbild selbst; jenseits der Grenze fehlt das Luftbild. Der Liftstatus wird tagsüber etwa alle 15 Minuten von den öffentlichen Seiten der Bergbahnen gelesen und kann sich verspäten. Ob eine Piste offen oder gesperrt ist, zeigt die App nicht. Es gelten die Schilder vor Ort.</p>
- <p>Version 24</p>
+ <p>Version 25</p>
  <button class="breit" id="zu">Zurück zur Karte</button></section>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -996,6 +996,7 @@ function naechster(w,p){let best={d:1e9};if(w.fl&&drin(w.m,p))return{d:0,k:null}
 const winkel=(a,b)=>a==null||b==null?0:Math.abs(((a-b)%360+540)%360-180);
 
 // ---------- Daten ----------
+const nrText=n=>(n=String(n)).length>11?n.slice(0,10)+'…':n;
 const lageIn=(g,la,lo)=>{const[s,w,n,o]=g.box;return Math.max(Math.abs(la-(s+n)/2)/((n-s)/2),Math.abs(lo-(w+o)/2)/((o-w)/2))};
 function fremdes(out){const Z=100,R=new Map(),V=out.map((_,i)=>i),f=i=>{while(V[i]!==i)i=V[i]=V[V[i]];return i}; // Wege mit hoechstens rund 100 m Abstand gehoeren zusammen
  out.forEach((w,i)=>{for(let k=0;k<w.m.length;k++){const a=w.m[k],b=w.m[k+1]||a,n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/60));if(w.lift&&k&&k<w.m.length-1)continue;for(let j=0;j<(w.lift?1:n);j++){const x=Math.floor((a[0]+(b[0]-a[0])*j/n)/Z),y=Math.floor((a[1]+(b[1]-a[1])*j/n)/Z);for(let u=-1;u<2;u++)for(let v=-1;v<2;v++){const o=R.get((x+u)+'/'+(y+v));if(o!=null)V[f(o)]=f(i)}R.set(x+'/'+y,i)}}});
@@ -1008,7 +1009,7 @@ function lesen(el){const out=[];
   const lift=!!t.aerialway&&!t['piste:type'];
   if(lift&&(t.ski==='no'||/^summer/.test(t.seasonal||'')))continue;
   const mit=g[g.length>>1];if(ST&&(mit.lon>BOX[3]||mit.lon<BOX[1]))continue;
-  let nr=t.ref||t['piste:ref']||'',name=t['piste:name']||t.name||'';
+  let nr=(t.ref||t['piste:ref']||'').replace(/\s*[\/;,|]\s*/g,'/').trim(),name=t['piste:name']||t.name||'';
   if(!nr&&/^\d+\s?[a-z]?$/i.test(name)){nr=name;name=''}
   if(!lift&&/forststra/i.test(name))name='';
   const [farbe,art]=lift?[LIFTC,LART[t.aerialway]||'Lift']:ART[t['piste:difficulty']]||[GRAU,'Schwierigkeit unbekannt'];
@@ -1052,8 +1053,8 @@ function zeichnen(){for(const w of wege)if(w.lift){const o=offen(w.titel);w.auf=
   l.bindPopup(()=>{const d=document.createElement('div');d.style.whiteSpace='pre-line';d.textContent=wegText(w);return d});
   if(w.nr&&!w.lift){let i=w.m.length>>1;if(w.fl){const c=[(w.bb[0]+w.bb[2])/2,(w.bb[1]+w.bb[3])/2];i=0;w.m.forEach((q,j)=>{if(Math.hypot(q[0]-c[0],q[1]-c[1])<Math.hypot(w.m[i][0]-c[0],w.m[i][1]-c[1]))i=j})}const p=w.m[i];
    if(!da.some(x=>x[0]===w.nr&&Math.hypot(x[1]-p[0],x[2]-p[1])<600)){da.push([w.nr,...p]);
-    const s=document.createElement('div');s.className='nr';s.style.cssText='width:26px;height:26px;background:'+w.farbe;s.textContent=w.nr;
-    L.marker(w.ll[i],{nr:w.nr,interactive:false,icon:L.divIcon({html:s,className:'',iconSize:[26,26]})}).addTo(ln)}}}
+    const s=document.createElement('div'),tx=nrText(w.nr),br=tx.length>2?Math.max(30,Math.round(tx.length*6.6+13)):26;s.className='nr';s.style.cssText=`width:${br}px;height:26px;background:${w.farbe}`+(tx.length>2?';border-radius:13px;font-size:11px;white-space:nowrap':'');s.textContent=tx;
+    L.marker(w.ll[i],{nr:w.nr,interactive:false,icon:L.divIcon({html:s,className:'',iconSize:[br,26]})}).addTo(ln)}}}
  nummern();dreiD?.daten();setTimeout(gelaende,30)}
 // Nummern sind immer da; nur doppelte derselben Piste weichen, wenn sie sich mit anderen ueberdecken
 function entzerren(){const M=ln.getLayers(),da=[],erste=new Set(),spaet=[],k=map.getZoom()<15.5?19:26;
@@ -1154,7 +1155,7 @@ function blick(){const W=wege.filter(w=>!w.lift&&(!ST||((w.nr||w.name)&&w.ll.eve
 function dreiAus(t){dreiAn=false;$('map').classList.remove('d3');document.body.classList.remove('drei');$('b3').textContent='3D';$('b3').setAttribute('aria-label','Auf 3D umschalten');$('bheim').hidden=true;if(dreiD){dreiD.an(false);const c=dreiD.map.getCenter();map.setView([c.lat,c.lng],Math.max(map.getMinZoom(),dreiD.map.getZoom()+1),{animate:false})}if(t)melden(t)}
 async function dreiEin(){if(!wege.length)return;if(!dreiL&&!document.createElement('canvas').getContext('webgl2')){melden('Dieser Browser kann kein 3D, du siehst die flache Karte');return}if(!dreiL){if(!$('map3d')){const e=document.createElement('div');e.id='map3d';for(const n of['mousedown','pointerdown','touchstart','dblclick','wheel','click','contextmenu'])e.addEventListener(n,x=>x.stopPropagation());map.getContainer().append(e)}
   dreiL=(async()=>{melden('3D-Berge werden geladen …',30000);await laden1('maplibre-5.24.2.css');if(!window.maplibregl)await laden1('maplibre-5.24.2.js');if(!window.Drei)await laden1('drei.js');
-   dreiD=await Drei({GB,GZ,X0,Y0,GW,GH,ORD,ST,COS,MPX,DZ,teile,ausKiste,hoehenBild,hoehe:hoeheKachel,blick,hoeheAn,hoeheIn,feldZ:(z,x,y)=>hoehenFeld(x,y,z),vorab:ST?null:VORAB,kisteName:()=>ST?'winter-v2':'gebiet-'+G.id,viele:()=>new Set(wege.map(w=>w.nr)).size>40,wege:()=>wege,text:wegText,panel:()=>$('panel').offsetHeight+16,haeuserDa:()=>lager.get('haeuser'),gezogen(){if(laeuft||demo){folgen=false;$('stext').textContent='Zu mir'}},ausfall(){dreiAus('3D ging nicht mehr, weiter mit der flachen Karte');dreiL=null;dreiD=null;$('map3d')?.remove()}});window.__drei=dreiD;dreiD.spur(spurP,true);dreiD.neu()})()}
+   dreiD=await Drei({GB,GZ,X0,Y0,GW,GH,ORD,ST,COS,MPX,DZ,teile,ausKiste,hoehenBild,hoehe:hoeheKachel,blick,hoeheAn,hoeheIn,feldZ:(z,x,y)=>hoehenFeld(x,y,z),vorab:ST?null:VORAB,nrText,kisteName:()=>ST?'winter-v2':'gebiet-'+G.id,viele:()=>new Set(wege.map(w=>w.nr)).size>40,wege:()=>wege,text:wegText,panel:()=>$('panel').offsetHeight+16,haeuserDa:()=>lager.get('haeuser'),gezogen(){if(laeuft||demo){folgen=false;$('stext').textContent='Zu mir'}},ausfall(){dreiAus('3D ging nicht mehr, weiter mit der flachen Karte');dreiL=null;dreiD=null;$('map3d')?.remove()}});window.__drei=dreiD;dreiD.spur(spurP,true);dreiD.neu()})()}
  try{await dreiL}catch(e){console.warn(e);dreiL=null;dreiD=null;$('map3d')?.remove();dreiAus('3D lässt sich gerade nicht laden');return}
  dreiAn=true;$('map').classList.add('d3');document.body.classList.add('drei');$('b3').textContent='2D';$('b3').setAttribute('aria-label','Auf flache Karte umschalten');$('bheim').hidden=false;dreiD.an(true);if(aktuell)dreiD.hell(aktuell);if(letzte&&punkt){dreiD.hier(letzte.la,letzte.lo,fahrt,folgen&&GB.contains([letzte.la,letzte.lo]),false);pfeil()}
  melden(mem.get('sp_3dh')?'3D ist an':'Mit zwei Fingern drehen und kippen',mem.get('sp_3dh')?900:6000);mem.set('sp_3dh',1)}
@@ -1231,7 +1232,7 @@ function zeigen(f,r){
  else if(r.nah&&r.nah.d>5000){t=ST?'Nicht an der Steinplatte':'Nicht im Skigebiet '+G.name;u=ortHinweis||`Rund ${Math.round(r.nah.d/1000)} km bis zur nächsten Piste`}
  else{t='Neben der Piste';u=r.nah?`${r.nah.w.titel} ist ${Math.round(r.nah.d/10)*10} m entfernt`:''}
  if(f.acc>60)u+=' (GPS gerade ungenau)';
- $('panel').style.setProperty('--c',c);$('schild').textContent=s;$('schild').className=s.length>2?'klein':s.length>1?'mittel':'';
+ $('panel').style.setProperty('--c',c);s=nrText(s);$('schild').textContent=s;$('schild').className=s.length>5?'winzig':s.length>2?'klein':s.length>1?'mittel':'';
  if($('titel').textContent!==t)$('titel').textContent=t;$('unter').textContent=u;
  if(aktuell!==hellW){hellW=aktuell;dreiD?.hell(aktuell);hell?.remove();hell=null}
  if(aktuell&&!hell)hell=L.layerGroup((aktuell.lift?[[30,0,999,'#ffd23f'],[7,1.7,999,aktuell.zf||aktuell.farbe]]:aktuell.fl?[[12,2,999,'#ffd23f']]:[[48,0,999,'#ffd23f'],[33,0,999,'#fff'],[23,0,999,aktuell.farbe]]).map(([m,min,max,color])=>linie(aktuell.kurve,{lineCap:'round',lineJoin:'round',smoothFactor:0,noClip:true,renderer:zr.lifte,pane:'lifte',color,m,min,max,interactive:false}))).addTo(map)}
@@ -1315,7 +1316,7 @@ function liste(){tage();const L0=$('liste'),wahl=$('tagwahl').value,P=wahl===tag
  $('bilanz').textContent='';for(const[t,w]of Z){const d=document.createElement('div'),b=document.createElement('b');b.textContent=w;d.append(b,t);$('bilanz').append(d)}
  $('summe').textContent=P.length?`GPS-Spur mit ${de(P.length,0)} Punkten von ${uhr(P[0].t)} bis ${uhr(P.at(-1).t)} Uhr.`:'Noch keine GPS-Spur für diesen Tag. Starte das GPS, dann erkennt die App Abfahrten und Lifte selbst.';
  $('leer').hidden=wahl!==tag||!P.length;$('gpx').hidden=!P.length;
- const zeile=(c,z,t,k,a,b)=>{const e=document.createElement('div'),i=document.createElement('i'),n=document.createElement('span'),m=document.createElement('small'),u=document.createElement('time');i.style.background=c;i.textContent=z;n.textContent=t;m.textContent=k;u.textContent=uhr(a)+'–'+uhr(b);n.append(m);e.append(i,n,u);return e};
+ const zeile=(c,z,t,k,a,b)=>{const e=document.createElement('div'),i=document.createElement('i'),n=document.createElement('span'),m=document.createElement('small'),u=document.createElement('time');i.style.background=c;i.textContent=z=nrText(z);if(z.length>3)i.style.fontSize=z.length>5?'8px':'12px';n.textContent=t;m.textContent=k;u.textContent=uhr(a)+'–'+uhr(b);n.append(m);e.append(i,n,u);return e};
  let nr=0;const X=[];for(const e of E){
   if(e.k==='F'){nr++;X.push(zeile(e.c,e.nr||'●',`Abfahrt ${nr}${e.namen.length?': '+e.namen.map((x,i)=>i?x.replace(/^Piste (?=\d)/,''):x).join(', '):''}`,`${de(e.d/1000,1)} km · ${Math.round(e.ab)} m hinab · max. ${Math.round(e.v*3.6)}, im Schnitt ${Math.round(e.mit*3.6)} km/h · ${dauerT(e.zeit)}`,e.a,e.b))}
   else if(e.k==='L')X.push(zeile(LIFTC,'↑',e.n,`${de(e.d/1000,1)} km · ${Math.round(e.auf)} m hinauf`,e.a,e.b));
