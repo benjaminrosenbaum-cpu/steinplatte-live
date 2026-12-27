@@ -14,14 +14,31 @@ async function winter(z,x,y,roh){const c=leinwand(512,512),g=c.getContext('2d'),
  let grob=false;if(A.vorab){const v=await bild(A.vorab,14);if(v)g.drawImage(v,(X0-x*f)*S,(Y0-y*f)*S,GW*S,GH*S)}
  for(const b of bloecke){const x0=(b.x-x*f)*S,y0=(b.y-y*f)*S;if(x0>=512||y0>=512||x0+b.w*S<=0||y0+b.h*S<=0)continue;const i=await bild(b.u,14);if(i)g.drawImage(i,x0,y0,b.w*S+.6,b.h*S+.6);else grob=true}
  if(z>=15){const n=2**(16-z),s=512/n;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=feinU(x*n+i,y*n+j),b=await A.ausKiste(u);if(b)try{const m=await createImageBitmap(b);g.drawImage(m,i*s,j*s,s,s);m.close()}catch{}}}
- if(roh){c.grob=grob;return c}
- // Wald im Bild in der Farbe der stehenden Baeume malen, damit nah und fern gleich aussehen; Kartenrand weich auslaufen lassen
- const I=g.getImageData(0,0,512,512),D=I.data,q=2**(16-z)/512,k16=2**(16-GZ),L0=X0*k16,O0=Y0*k16,R0=(X0+GW)*k16,U0=(Y0+GH)*k16,rand=Math.min(1.2,(R0-L0)*.12),x6=x*2**(16-z),y6=y*2**(16-z),nah=x6-L0<rand||y6-O0<rand||R0-x6-512*q<rand||U0-y6-512*q<rand;
- for(let j=0,o=0;j<512;j++)for(let i=0;i<512;i++,o+=4){if(!D[o+3])continue;const R=D[o],G=D[o+1],B=D[o+2],l=.299*R+.587*G+.114*B,w=Math.min(1,Math.max(0,(G-B+5)/7))*Math.min(1,Math.max(0,(190-l)/34))*.88;
-  if(w>0){const h=Math.max(.84,Math.min(1.2,1+(l-mittel)/260));D[o]=R+(WF[0]*h-R)*w;D[o+1]=G+(WF[1]*h-G)*w;D[o+2]=B+(WF[2]*h-B)*w}
-  if(nah){const X=x6+i*q,Y=y6+j*q,d=Math.min(X-L0,Y-O0,R0-X,U0-Y)/rand;if(d<1){const t=d<0?0:d;D[o+3]*=t*t*(3-2*t)}}}
- g.putImageData(I,0,0);return c.transferToImageBitmap?c.transferToImageBitmap():createImageBitmap(c)}
-const WF=[112,136,128];let mittel=100;
+ const q=2**(16-z)/512,k16=2**(16-GZ),L0=X0*k16,O0=Y0*k16,R0=(X0+GW)*k16,U0=(Y0+GH)*k16,rand=Math.min(1.5,(R0-L0)*.14),x6=x*2**(16-z),y6=y*2**(16-z),br=2**(16-z);
+ const innen=x6-L0>=rand&&y6-O0>=rand&&R0-x6-br>=rand&&U0-y6-br>=rand;c.grob=grob;if(roh&&innen)return c;
+ const I=g.getImageData(0,0,512,512),D=I.data;
+ // Wald im Bild in der Farbe der stehenden Baeume malen, damit nah und fern gleich aussehen
+ if(!roh)for(let o=0;o<D.length;o+=4){if(!D[o+3])continue;const R=D[o],G=D[o+1],B=D[o+2],l=.299*R+.587*G+.114*B,w=Math.min(1,Math.max(0,(G-B+5)/7))*Math.min(1,Math.max(0,(190-l)/34))*.88;
+  if(w>0){const h=Math.max(.93,Math.min(1.16,1+(l-80)/330));D[o]=R+(WF[0]*h-R)*w;D[o+1]=G+(WF[1]*h-G)*w;D[o+2]=B+(WF[2]*h-B)*w}}
+ // jenseits des Luftbilds geht die berechnete Landschaft weiter, der Uebergang ist weich und unregelmaessig
+ if(!innen){const Q=await landschaft(z,x,y);for(let j=0,o=0;j<512;j++)for(let i=0;i<512;i++,o+=4){const X=x6+i*q,Y=y6+j*q,d=Math.min(X-L0,Y-O0,R0-X,U0-Y);let t=d<=0||!D[o+3]?0:1;if(t&&d<rand){t=Math.max(0,Math.min(1,d/rand*1.7-.7*rausch(X*2.6,Y*2.6)));t=t*t*(3-2*t)}
+   if(t<1){const fx=Math.min(254.99,i/2),fy=Math.min(254.99,j/2),a=fx|0,b=fy|0,u=fx-a,v=fy-b,p=(b*256+a)*3;for(let e=0;e<3;e++){const m=(Q[p+e]*(1-u)+Q[p+3+e]*u)*(1-v)+(Q[p+768+e]*(1-u)+Q[p+771+e]*u)*v;D[o+e]=m+(D[o+e]-m)*t}D[o+3]=255}}}
+ g.putImageData(I,0,0);if(roh)return c;return c.transferToImageBitmap?c.transferToImageBitmap():createImageBitmap(c)}
+const WF=[112,136,128];
+const zz=(x,y,k)=>{let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(k,2147483647);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
+const rausch=(x,y)=>{const a=Math.floor(x),b=Math.floor(y);let u=x-a,v=y-b;u=u*u*(3-2*u);v=v*v*(3-2*v);return(zz(a,b,9)*(1-u)+zz(a+1,b,9)*u)*(1-v)+(zz(a,b+1,9)*(1-u)+zz(a+1,b+1,9)*u)*v};
+// Winterlandschaft allein aus dem Gelaende: Wald an den Haengen bis zur Baumgrenze, sonst Schnee, Fels im Steilen; 256 x 256 Farbwerte
+const landM=new Map();async function landschaft(z,x,y){const k=z+'/'+x+'/'+y;if(landM.has(k)){const p=landM.get(k);landM.delete(k);landM.set(k,p);return p}
+ let H=null,zh=Math.min(z,DZ);for(;zh>=8&&!H;zh--)try{H=await A.feldZ(zh,x>>(z-zh),y>>(z-zh))}catch{}const da=!!H;if(H)zh++;
+ const f=da?2**(z-zh):1,hx=x/f-Math.floor(x/f),hy=y/f-Math.floor(y/f),E=new Float32Array(258*258),C=new Uint8ClampedArray(196608),me=40075016.7*COS/2**z/256,k6=2**(16-z)/256,x6=x*2**(16-z),y6=y*2**(16-z);
+ if(da)for(let j=0;j<258;j++)for(let i=0;i<258;i++)E[j*258+i]=A.hoeheIn(H,hx+(i-.5)/256/f,hy+(j-.5)/256/f);
+ const ss=(a,b,t)=>{t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)},lz=Math.sin(.663),lw=Math.cos(.663),lx=-.819*lw,ly=-.574*lw;
+ for(let j=0,o=0;j<256;j++)for(let i=0;i<256;i++,o+=3){const e=(j+1)*258+i+1,h=da?E[e]:1200,rx=i===0||i===255?1:2,ry=j===0||j===255?1:2,dx=(E[e+(i===255?0:1)]-E[e-(i===0?0:1)])/(rx*me),dy=(E[e+(j===255?0:258)]-E[e-(j===0?0:258)])/(ry*me),st=Math.hypot(dx,dy),nz=1/Math.sqrt(st*st+1),s=Math.max(.35,Math.min(1.45,Math.max(0,(-dx*lx-dy*ly+lz)*nz)/lz));
+  const X=x6+i*k6,Y=y6+j*k6,n1=rausch(X*1.1,Y*1.1),n2=rausch(X*5.3+7,Y*5.3),n=n1*.65+n2*.35;
+  let w=ss(.42,.52,n+.36*ss(.12,.42,st)-.1)*(1-ss(1640,1860,h+(n2-.5)*220))*(1-ss(1.15,1.5,st));if(!da)w=ss(.45,.6,n);
+  const t=Math.max(0,Math.min(1,(s-.45)/.62)),fels=ss(.95,1.4,st)*ss(1500,1900,h)*.55,g=(.84+.36*t)*(z>13?.94+.12*rausch(X*24,Y*24):.88+.24*rausch(X*9,Y*9));
+  let R=164+82*t,G=192+58*t,B=222+33*t;R+=(120*g-R)*fels;G+=(126*g-G)*fels;B+=(136*g-B)*fels;C[o]=R+(WF[0]*g-R)*w;C[o+1]=G+(WF[1]*g-G)*w;C[o+2]=B+(WF[2]*g-B)*w}
+ if(da){landM.set(k,C);while(landM.size>70)landM.delete(landM.keys().next().value)}return C}
 const teil=u=>u.split('://')[1].split('?')[0].split('/').map(Number);
 maplibregl.addProtocol('winter',async p=>({data:await winter(...teil(p.url))}));
 maplibregl.addProtocol('hoehe',async p=>{const b=await A.hoehenBild(...teil(p.url));return{data:await b.arrayBuffer()}});
@@ -34,7 +51,7 @@ const map=new maplibregl.Map({container:'map3d',attributionControl:false,pixelRa
  style:{version:8,sources:{
   hoehe:{type:'raster-dem',tiles:['hoehe://{z}/{x}/{y}'],encoding:'terrarium',tileSize:256,minzoom:6,maxzoom:DZ},
   schatten:{type:'raster-dem',tiles:['hoehe://{z}/{x}/{y}'],encoding:'terrarium',tileSize:256,minzoom:6,maxzoom:Math.min(DZ,12)},
-  winter:{type:'raster',tiles:['winter://{z}/{x}/{y}'],tileSize:512,minzoom:10,maxzoom:16,bounds:box},
+  winter:{type:'raster',tiles:['winter://{z}/{x}/{y}'],tileSize:512,minzoom:8,maxzoom:16,bounds:[box[0]-.45,box[1]-.3,box[2]+.45,box[3]+.3]},
   pisten:{type:'geojson',data:leer,tolerance:.4},pfeile:{type:'geojson',data:leer,tolerance:0},lifte:{type:'geojson',data:leer},spur:{type:'geojson',data:leer},hell:{type:'geojson',data:leer,tolerance:.1},haus:{type:'geojson',data:leer,tolerance:0},schilder:{type:'geojson',data:leer}},
   layers:[{id:'schnee',type:'background',paint:{'background-color':'#e6eef5'}},
   {id:'land',type:'color-relief',source:'schatten',paint:{'color-relief-opacity':1,'color-relief-color':['interpolate',['linear'],['elevation'],300,'#d5e0e1',650,'#c3d1d0',950,'#a9bdb7',1550,'#a5bab3',1850,'#d4e0e6',2150,'#eff5fa']}},
@@ -91,12 +108,13 @@ precision mediump float;in vec2 t;in float l;uniform sampler2D B;uniform float a
   for(let k=0;k<4;k++){const x=k*128+64;g.fillStyle='#4a392c';g.fillRect(x-4,186,8,20);const n=7+k%2;for(let i=n-1;i>=0;i--){const y1=30+(192-30)*(i+1)/n,y0=4+(192-30)*i/n*.93,b=(9+50*(i+1)/n)*(.92+.12*r());
     g.beginPath();g.moveTo(x,y0);g.lineTo(x+b,y1);for(let j=6;j>=-6;j--)g.lineTo(x+b*j/6.5,y1+(j&1?-7:3)*r());g.closePath();const f=g.createLinearGradient(x-b,0,x+b,0);f.addColorStop(0,'#456a55');f.addColorStop(.5,'#2c4d3d');f.addColorStop(1,'#1b352b');g.fillStyle=f;g.fill();
     g.save();g.clip();for(let j=0;j<16;j++){const a=(r()*2-1),yy=y0+(y1-y0)*(.45+.5*r());g.fillStyle=a<.1?'#f2f8fdee':'#c4d8e8dd';g.beginPath();g.ellipse(x+a*b*.85*(yy-y0)/(y1-y0),yy,b*.2,4.5,a*.55,0,7);g.fill()}g.restore()}}
-  this.T=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,this.T);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);this.gl=gl},
+  this.T=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,this.T);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);const pm=gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,pm);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);this.gl=gl},
  render(gl,a){if(!this.B.size)return;const kl=map.transform.getCameraLngLat(),kh=map.transform.getCameraAltitude(),km=maplibregl.MercatorCoordinate.fromLngLat(kl),kx=km.x*65536,ky=km.y*65536;const V=a.defaultProjectionData.mainMatrix,b=map.getBearing()*Math.PI/180,p=map.getPitch()*Math.PI/180,E=1/65536,m=1/(40075016.7*COS)/E; // Einheit: eine Kachel der Stufe 16
   gl.useProgram(this.P);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.T);gl.uniform1i(this.u.B,0);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.disable(gl.STENCIL_TEST);
   gl.uniform3f(this.u.re,Math.cos(b)*m,Math.sin(b)*m,0);gl.uniform3f(this.u.ob,Math.sin(b)*Math.cos(p)*m,-Math.cos(b)*Math.cos(p)*m,Math.max(.35,Math.sin(p))*m);
   const{e,o,s}=this.a;
-  for(const t of this.B.values()){if(!t.n)continue;const e6=1/m,weit=Math.hypot((t.x+1-kx)*e6,(t.y+1-ky)*e6,kh-t.h),f=Math.max(.09,Math.min(1,(1500/Math.max(1,weit-450))**1.35)),zahl=Math.ceil(t.n*f);gl.uniform1f(this.u.gr,f**-.4);gl.uniform1f(this.u.ab,f<.6?.3:.42);
+  const e6=1/m;let summe=0;for(const t of this.B.values()){if(!t.n)continue;const w=Math.hypot((t.x+1-kx)*e6,(t.y+1-ky)*e6,kh-t.h);t.f=Math.max(.07,Math.min(1,(1500/Math.max(1,w-450))**1.35));summe+=t.n*t.f}const spar=Math.min(1,130000/Math.max(1,summe));
+  for(const t of this.B.values()){if(!t.n)continue;const f=t.f*spar,zahl=Math.ceil(t.n*f);gl.uniform1f(this.u.gr,f**-.4);gl.uniform1f(this.u.ab,f<.6?.3:.42);
    const M=new Float32Array(16);for(let i=0;i<4;i++){M[i]=V[i]*E;M[4+i]=V[4+i]*E;M[8+i]=V[8+i]*E;M[12+i]=V[i]*t.x*E+V[4+i]*t.y*E+V[12+i]}gl.uniformMatrix4fv(this.u.M,false,M);
    if(!t.v){t.v=gl.createVertexArray();gl.bindVertexArray(t.v);gl.bindBuffer(gl.ARRAY_BUFFER,this.q);gl.enableVertexAttribArray(e);gl.vertexAttribPointer(e,2,gl.FLOAT,false,0,0);t.b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,t.b);gl.bufferData(gl.ARRAY_BUFFER,t.d,gl.STATIC_DRAW);t.d=null;gl.enableVertexAttribArray(o);gl.vertexAttribPointer(o,4,gl.FLOAT,false,20,0);gl.vertexAttribDivisor(o,1);gl.enableVertexAttribArray(s);gl.vertexAttribPointer(s,1,gl.FLOAT,false,20,16);gl.vertexAttribDivisor(s,1)}
    else gl.bindVertexArray(t.v);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,zahl)}
@@ -119,7 +137,6 @@ async function seile(){const n=++seilN,me=65536/(40075016.7*COS),F=[];try{for(co
    for(let i=0;i<w.ll.length;i++){const a=w.ll[i],b=w.ll[i+1];const k=b?Math.max(1,Math.round(Math.hypot(w.m[i+1][0]-w.m[i][0],w.m[i+1][1]-w.m[i][1])/130)):1;for(let j=0;j<k;j++)T.push(b?[a[0]+(b[0]-a[0])*j/k,a[1]+(b[1]-a[1])*j/k]:a)}
    let vor=null;for(let i=0;i<T.length;i++){const p=T[i],m=maplibregl.MercatorCoordinate.fromLngLat([p[1],p[0]]),x=m.x*65536-SX,y=m.y*65536-SY,h=await A.hoeheAn(p[0],p[1]),o=/band/i.test(w.art||'')?1:schlepp?5:i&&i<T.length-1?13:7,u=h*UE*me,z=(h+o)*UE*me;F.push(x,y,u,x,y,z,.33,.37,.42,1.5);if(vor)F.push(...vor,x,y,z,...f,2.6);vor=[x,y,z]}}
   if(n===seilN){seil.setz(new Float32Array(F));map.triggerRepaint()}}catch{setTimeout(()=>{if(n===seilN)seile()},20000)}}
-const zz=(x,y,k)=>{let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(k,2147483647);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
 // Eine Kachel der Stufe 15 (rund 800 m). Die Baeume sind gemischt, so reicht fuer die Ferne der vordere Teil der Liste
 const N=88;async function pflanzen(x,y){const c=await winter(15,x,y,true),k=leinwand(N,N),g=k.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(c,0,0,N,N);const D=g.getImageData(0,0,N,N).data,me=1/(40075016.7*COS)*65536,P=[];
  const H=await hoehe(x/32768,y/32768,1/32768),leer=!!c.grob;
@@ -134,10 +151,10 @@ const N=88;async function pflanzen(x,y){const c=await winter(15,x,y,true),k=lein
  P.sort((a,b)=>a[0]-b[0]);const F=new Float32Array(P.length*5);P.forEach((p,i)=>F.set([p[1],p[2],p[3],p[4],p[5]],i*5));const mh=await hoehe(x/32768,y/32768,1/32768);return{x:x*2,y:y*2,h:mh(.5,.5)*UE,n:P.length,d:F,leer}}
 map.addLayer(wald,'namen');map.addLayer(seil,'namen');let sucht=false,nochmal=false;
 async function baeume(){if(sucht){nochmal=true;return}if(aus)return;sucht=true;try{const c=maplibregl.MercatorCoordinate.fromLngLat(map.getCenter()),cx=c.x*32768,cy=c.y*32768,r=6,k15=2**(15-GZ),W=[];
-  for(let y=Math.max(Math.floor(Y0*k15),Math.floor(cy-r));y<Math.min((Y0+GH)*k15,cy+r);y++)for(let x=Math.max(Math.floor(X0*k15),Math.floor(cx-r));x<Math.min((X0+GW)*k15,cx+r);x++){const d=Math.hypot(x+.5-cx,y+.5-cy);if(d<r)W.push([d,x,y])}
-  W.sort((p,q)=>p[0]-q[0]);const soll=W.slice(0,96),S=new Set(soll.map(w=>w[1]+'/'+w[2]));
+  for(let y=Math.floor(cy-r);y<cy+r;y++)for(let x=Math.floor(cx-r);x<cx+r;x++){const d=Math.hypot(x+.5-cx,y+.5-cy);if(d<r)W.push([d,x,y])}
+  W.sort((p,q)=>p[0]-q[0]);const soll=W.slice(0,112),S=new Set(soll.map(w=>w[1]+'/'+w[2]));
   for(const[,x,y]of soll){const k=x+'/'+y;{const t0=wald.B.get(k);if(t0&&!t0.alt)continue}if(aus)break;const t=await pflanzen(x,y).catch(()=>null);if(t){const t0=wald.B.get(k);if(t0)wald.loesche(k,t0);wald.B.set(k,t);map.triggerRepaint()}await warte(map.isMoving()?60:8);if(nochmal)break}
-  for(const[k,t]of wald.B)if(wald.B.size>110&&!S.has(k))wald.loesche(k,t)}finally{sucht=false;if(nochmal){nochmal=false;baeumeBald()}}}
+  for(const[k,t]of wald.B)if(wald.B.size>126&&!S.has(k))wald.loesche(k,t)}finally{sucht=false;if(nochmal){nochmal=false;baeumeBald()}}}
 // ---------- Bedienung ----------
 // Eigene Kamerafahrt: easeTo von MapLibre fuehrt mit Gelaende die Hoehe der Kamera nicht nach
 let fahrtN=0;function fahr(z,ms,weich=t=>t*(2-t)){const n=++fahrtN,c=map.getCenter(),a={x:c.lng,y:c.lat,z:map.getZoom(),p:map.getPitch(),b:map.getBearing()},[x,y]=z.center||[a.x,a.y],db=z.bearing==null?0:((z.bearing-a.b)%360+540)%360-180,t0=performance.now();
