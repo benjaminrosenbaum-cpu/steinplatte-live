@@ -1,6 +1,6 @@
 // Echte 3D-Ansicht: Gelaende aus Hoehendaten, darauf Winterbild, Pisten, Haeuser und stehende Baeume (MapLibre GL JS)
 window.Drei=async function(A){
-const{GB,GZ,X0,Y0,GW,GH,ORD,ST,COS,MPX}=A,UE=1.15; // leichte Ueberhoehung
+const{GB,GZ,X0,Y0,GW,GH,ORD,ST,COS,MPX}=A,UE=1.3; // Ueberhoehung, damit die Berge deutlicher stehen
 const HURL=(z,x,y)=>`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`,DZ=A.DZ,hoehe=A.hoehe;
 const warte=ms=>new Promise(o=>setTimeout(o,ms));
 // ---------- Bildkacheln aus dem Handyspeicher zusammensetzen ----------
@@ -45,7 +45,10 @@ const map=new maplibregl.Map({container:'map3d',attributionControl:false,pixelRa
   sky:{'sky-color':'#3f8edb','horizon-color':'#cfe4f6','fog-color':'#d3e4f2','sky-horizon-blend':.7,'horizon-fog-blend':.6,'fog-ground-blend':.75},
   light:{anchor:'map',position:[1.4,305,40],intensity:.4}}});
 await new Promise((ja,nein)=>{map.once('load',ja);setTimeout(()=>nein(new Error('zeit')),25000);map.getCanvas().addEventListener('webglcontextlost',()=>A.ausfall())});
-map.setTerrain({source:'hoehe',exaggeration:UE});map.touchPitch.enable();
+map.setTerrain({source:'hoehe',exaggeration:UE});
+// Gelaendetextur in der Ferne sauber verkleinern, sonst werden Pisten dort zu Treppchen und der Wald flimmert
+try{const R=map.painter.renderToTexture,alt=R.getTexture.bind(R),P=R.pool,T=new Map();R.getTexture=k=>{const t=alt(k);try{const o=P.getObjectForId(k.rtt[R._stacks.length-1].id);if(T.get(o)!==o.stamp){T.set(o,o.stamp);const g=map.painter.context.gl;g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,t.texture);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR)}}catch{}return t}}catch{}
+map.touchPitch.enable();
 // ---------- Schilder ----------
 const zeichne=(id,w,h,f)=>{if(map.hasImage(id))return;const c=document.createElement('canvas');c.width=w*3;c.height=h*3;const g=c.getContext('2d');g.scale(3,3);f(g);map.addImage(id,g.getImageData(0,0,w*3,h*3),{pixelRatio:3})};
 const mess=document.createElement('canvas').getContext('2d');
@@ -76,12 +79,12 @@ const wald={id:'baeume',type:'custom',renderingMode:'3d',B:new Map(),max:90000,s
   gl.pixelStorei(gl.UNPACK_ALIGNMENT,a);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,p);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,f);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);const k=2**(o.z-16)*256;this.so=[k/o.w,k/o.h,o.x0/o.w,o.y0/o.h,k]},loesche(k,t){if(t.v){this.gl.deleteVertexArray(t.v);this.gl.deleteBuffer(t.b)}this.B.delete(k)},
  onAdd(m,gl){const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x},P=this.P=gl.createProgram();
   gl.attachShader(P,sh(gl.VERTEX_SHADER,`#version 300 es
-in vec2 e;in vec4 o;in float s;uniform mat4 M;uniform vec3 re,ob;uniform float gr,sa;uniform vec4 so;uniform sampler2D S;out vec2 t;out float l;
-void main(){float h=o.w*gr;vec3 p=o.xyz+re*(e.x-.5)*h*.62+ob*(e.y*h-.6);gl_Position=M*vec4(p,1.);vec4 q=M*vec4(p+vec3(0.,0.,16.*length(re)),1.);if(q.w>0.&&gl_Position.w>0.)gl_Position.z=min(gl_Position.z,q.z/q.w*gl_Position.w);float k=floor(s);t=vec2((k+.03+.94*e.x)*.25,1.-e.y);l=.82+.3*(s-k);if(sa>0.){vec2 w=o.xy*so.xy+so.zw;if(w.x>0.&&w.y>0.&&w.x<1.&&w.y<1.)l*=mix(1.06,.6,texture(S,w).r);}}`));
+in vec2 e,q0;in float z;in vec3 g;uniform mat4 M;uniform vec3 re,ob;uniform vec3 wu;uniform float gr,sa;uniform vec4 so;uniform sampler2D S;out vec2 t;out float l;
+void main(){vec4 o=vec4(q0*2.,z,g.x*20.);float s=floor(g.y*255.+.5)/64.;float h=o.w*gr*wu.z*clamp((wu.x-float(gl_InstanceID))*wu.y,0.,1.);if(h<.05){gl_Position=vec4(2.,2.,2.,1.);return;}vec3 p=o.xyz+re*(e.x-.5)*h*.62+ob*(e.y*h-.6);gl_Position=M*vec4(p,1.);vec4 q=M*vec4(p+vec3(0.,0.,16.*length(re)),1.);if(q.w>0.&&gl_Position.w>0.)gl_Position.z=min(gl_Position.z,q.z/q.w*gl_Position.w);float k=floor(s);t=vec2((k+.03+.94*e.x)*.25,1.-e.y);l=(.82+.3*(s-k))*g.z*1.275;if(sa>0.){vec2 w=o.xy*so.xy+so.zw;if(w.x>0.&&w.y>0.&&w.x<1.&&w.y<1.)l*=mix(1.06,.6,texture(S,w).r);}}`));
   gl.attachShader(P,sh(gl.FRAGMENT_SHADER,`#version 300 es
 precision mediump float;in vec2 t;in float l;uniform sampler2D B;uniform float ab;out vec4 c;void main(){vec4 f=texture(B,t);if(f.a<ab)discard;c=vec4(f.rgb/f.a*l,1.);}`));
   gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(P));
-  this.a=Object.fromEntries(['e','o','s'].map(n=>[n,gl.getAttribLocation(P,n)]));this.u=Object.fromEntries(['M','re','ob','B','gr','ab','sa','so','S'].map(n=>[n,gl.getUniformLocation(P,n)]));
+  this.a=Object.fromEntries(['e','q0','z','g'].map(n=>[n,gl.getAttribLocation(P,n)]));this.u=Object.fromEntries(['M','re','ob','B','gr','ab','sa','so','S','wu'].map(n=>[n,gl.getUniformLocation(P,n)]));
   this.q=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.q);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);
   const c=document.createElement('canvas');c.width=512;c.height=206;const g=c.getContext('2d');let z=7;const r=()=>(z=(z*16807)%2147483647)/2147483647; // vier Tannen mit Schnee
   for(let k=0;k<4;k++){const x=k*128+64;g.fillStyle='#4a392c';g.fillRect(x-4,186,8,20);const n=7+k%2;for(let i=n-1;i>=0;i--){const y1=30+(192-30)*(i+1)/n,y0=4+(192-30)*i/n*.93,b=(9+50*(i+1)/n)*(.92+.12*r());
@@ -91,16 +94,16 @@ precision mediump float;in vec2 t;in float l;uniform sampler2D B;uniform float a
  render(gl,a){if(!this.B.size)return;if(this.neuS)this.laden(this.neuS);const kl=map.transform.getCameraLngLat(),kh=map.transform.getCameraAltitude(),km=maplibregl.MercatorCoordinate.fromLngLat(kl),kx=km.x*65536,ky=km.y*65536;const V=a.defaultProjectionData.mainMatrix,b=map.getBearing()*Math.PI/180,p=map.getPitch()*Math.PI/180,E=1/65536,m=1/(40075016.7*COS)/E; // Einheit: eine Kachel der Stufe 16
   gl.useProgram(this.P);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.T);gl.uniform1i(this.u.B,0);gl.uniform1i(this.u.S,1);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.so?this.ST:null);gl.uniform1f(this.u.sa,this.so?1:0);gl.activeTexture(gl.TEXTURE0);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.disable(gl.STENCIL_TEST);
   gl.uniform3f(this.u.re,Math.cos(b)*m,Math.sin(b)*m,0);gl.uniform3f(this.u.ob,Math.sin(b)*Math.cos(p)*m,-Math.cos(b)*Math.cos(p)*m,Math.max(.35,Math.sin(p))*m);
-  const{e,o,s}=this.a;
+  const{e,q0,z:az,g:ag}=this.a,M=this.M4??=new Float32Array(16);let waechst=false;
   // Bildrate beobachten: laeuft das Zoomen nicht fluessig, stehen weniger und dafuer groessere Baeume
-  const jetzt=performance.now(),dt=jetzt-(this.zt||0);this.zt=jetzt;if(map.isMoving()&&dt<250){this.dt=(this.dt||16)*.85+dt*.15;if(this.dt>21)this.max=Math.max(22000,this.max*.965);else if(this.dt<17.8)this.max=Math.min(130000,this.max*1.006)}
+  const jetzt=performance.now(),dt=jetzt-(this.zt||0);this.zt=jetzt;if(map.isMoving()&&dt<250){this.dt=(this.dt||16)*.85+dt*.15;if(this.dt>21)this.max=Math.max(22000,this.max*.98);else if(this.dt<17.8)this.max=Math.min(130000,this.max*1.006)}
   const sicht=t=>{let l=0,r2=0,u=0,o2=0,h2=0;for(let i=0;i<8;i++){const X=(t.x+(i&1?2.1:-.1))*E,Y=(t.y+(i&2?2.1:-.1))*E,Z=(t.h+(i&4?500:-450))*m*E,c=V[3]*X+V[7]*Y+V[11]*Z+V[15],x=V[0]*X+V[4]*Y+V[8]*Z+V[12],y=V[1]*X+V[5]*Y+V[9]*Z+V[13];if(c<=0)h2++;if(x<-c)l++;if(x>c)r2++;if(y<-c)u++;if(y>c)o2++}return l<8&&r2<8&&u<8&&o2<8&&h2<8};
-  const e6=1/m;let summe=0;for(const t of this.B.values()){t.da=t.n&&sicht(t);if(!t.da)continue;const w=Math.hypot((t.x+1-kx)*e6,(t.y+1-ky)*e6,kh-t.h);t.f=Math.max(.07,Math.min(1,(1500/Math.max(1,w-450))**1.35));summe+=t.n*t.f}const spar=Math.min(1,this.max/Math.max(1,summe));
-  for(const t of this.B.values()){if(!t.da)continue;const f=t.f*spar,zahl=Math.ceil(t.n*f);gl.uniform1f(this.u.gr,f**-.4);gl.uniform1f(this.u.ab,f<.6?.3:.42);if(this.so)gl.uniform4f(this.u.so,this.so[0],this.so[1],t.x*this.so[0]-this.so[2],t.y*this.so[1]-this.so[3]);
-   const M=new Float32Array(16);for(let i=0;i<4;i++){M[i]=V[i]*E;M[4+i]=V[4+i]*E;M[8+i]=V[8+i]*E;M[12+i]=V[i]*t.x*E+V[4+i]*t.y*E+V[12+i]}gl.uniformMatrix4fv(this.u.M,false,M);
-   if(!t.v){t.v=gl.createVertexArray();gl.bindVertexArray(t.v);gl.bindBuffer(gl.ARRAY_BUFFER,this.q);gl.enableVertexAttribArray(e);gl.vertexAttribPointer(e,2,gl.FLOAT,false,0,0);t.b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,t.b);gl.bufferData(gl.ARRAY_BUFFER,t.d,gl.STATIC_DRAW);t.d=null;gl.enableVertexAttribArray(o);gl.vertexAttribPointer(o,4,gl.FLOAT,false,20,0);gl.vertexAttribDivisor(o,1);gl.enableVertexAttribArray(s);gl.vertexAttribPointer(s,1,gl.FLOAT,false,20,16);gl.vertexAttribDivisor(s,1)}
+  const e6=1/m;let summe=0;for(const t of this.B.values()){t.da=t.n&&sicht(t);if(!t.da)continue;const w=Math.hypot((t.x+1-kx)*e6,(t.y+1-ky)*e6,kh-t.h);t.f=Math.max(.03,Math.min(1,(1500/Math.max(1,w-450))**1.35));summe+=t.n*t.f}const spar=Math.min(1,this.max/Math.max(1,summe*1.15));
+  for(const t of this.B.values()){if(!t.da)continue;const f=t.f*spar,voll=t.n*f,zahl=Math.min(t.n,Math.ceil(voll*1.3));t.seit??=jetzt;const al=Math.min(1,(jetzt-t.seit)/900);if(al<1)waechst=true;/* die letzten Baeume der Liste sind klein und wachsen beim Naeherkommen, statt aufzuploppen */gl.uniform3f(this.u.wu,voll*1.3,1/Math.max(1,voll*.3),al*(2-al));gl.uniform1f(this.u.gr,Math.min(2.9,f**-.4));gl.uniform1f(this.u.ab,f<.6?.3:.42);if(this.so)gl.uniform4f(this.u.so,this.so[0],this.so[1],t.x*this.so[0]-this.so[2],t.y*this.so[1]-this.so[3]);
+   for(let i=0;i<4;i++){M[i]=V[i]*E;M[4+i]=V[4+i]*E;M[8+i]=V[8+i]*E;M[12+i]=V[i]*t.x*E+V[4+i]*t.y*E+V[12+i]}gl.uniformMatrix4fv(this.u.M,false,M);
+   if(!t.v){t.v=gl.createVertexArray();gl.bindVertexArray(t.v);gl.bindBuffer(gl.ARRAY_BUFFER,this.q);gl.enableVertexAttribArray(e);gl.vertexAttribPointer(e,2,gl.FLOAT,false,0,0);t.b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,t.b);gl.bufferData(gl.ARRAY_BUFFER,t.d,gl.STATIC_DRAW);t.d=null;for(const[l,k,ty,nm,ab]of[[q0,2,gl.UNSIGNED_SHORT,true,0],[az,1,gl.FLOAT,false,4],[ag,3,gl.UNSIGNED_BYTE,true,8]]){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,k,ty,nm,12,ab);gl.vertexAttribDivisor(l,1)}}
    else gl.bindVertexArray(t.v);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,zahl)}
-  gl.bindVertexArray(null)}};
+  gl.bindVertexArray(null);if(waechst)map.triggerRepaint()}};
 // ---------- Lifte als gespannte Seile mit Stuetzen ----------
 const seil={id:'seile',type:'custom',renderingMode:'3d',n:0,
  onAdd(m,gl){this.gl=gl;const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x},P=this.P=gl.createProgram();
@@ -119,12 +122,15 @@ async function seile(){const n=++seilN,me=65536/(40075016.7*COS),F=[];try{for(co
    for(let i=0;i<w.ll.length;i++){const a=w.ll[i],b=w.ll[i+1];const k=b?Math.max(1,Math.round(Math.hypot(w.m[i+1][0]-w.m[i][0],w.m[i+1][1]-w.m[i][1])/130)):1;for(let j=0;j<k;j++)T.push(b?[a[0]+(b[0]-a[0])*j/k,a[1]+(b[1]-a[1])*j/k]:a)}
    let vor=null;for(let i=0;i<T.length;i++){const p=T[i],m=maplibregl.MercatorCoordinate.fromLngLat([p[1],p[0]]),x=m.x*65536-SX,y=m.y*65536-SY,h=await A.hoeheAn(p[0],p[1]),o=/band/i.test(w.art||'')?1:schlepp?5:i&&i<T.length-1?13:7,u=h*UE*me,z=(h+o)*UE*me;F.push(x,y,u,x,y,z,.33,.37,.42,1.5);if(vor)F.push(...vor,x,y,z,...f,2.6);vor=[x,y,z]}}
   if(n===seilN){seil.setz(new Float32Array(F));map.triggerRepaint()}}catch{setTimeout(()=>{if(n===seilN)seile()},20000)}}
-map.addLayer(wald,'namen');map.addLayer(seil,'namen');let sucht=false,nochmal=false;
-async function baeume(){if(sucht){nochmal=true;return}if(aus)return;sucht=true;try{const c=maplibregl.MercatorCoordinate.fromLngLat(map.getCenter()),cx=c.x*32768,cy=c.y*32768,r=6,k15=2**(15-GZ),W=[];
-  for(let y=Math.floor(cy-r);y<cy+r;y++)for(let x=Math.floor(cx-r);x<cx+r;x++){const d=Math.hypot(x+.5-cx,y+.5-cy);if(d<r)W.push([d,x,y])}
-  W.sort((p,q)=>p[0]-q[0]);const soll=W.slice(0,112),S=new Set(soll.map(w=>w[1]+'/'+w[2]));
-  for(const[,x,y]of soll){const k=x+'/'+y;{const t0=wald.B.get(k);if(t0&&!t0.alt)continue}if(aus)break;const t=(await AB.frag({art:'baum',x,y}).catch(()=>null))?.t;if(t){const t0=wald.B.get(k);if(t0)wald.loesche(k,t0);wald.B.set(k,t);if(!map.isMoving())map.triggerRepaint()}await warte(0);if(nochmal)break}
-  for(const[k,t]of wald.B)if(wald.B.size>126&&!S.has(k))wald.loesche(k,t)}finally{sucht=false;if(nochmal){nochmal=false;baeumeBald()}}}
+map.addLayer(wald,'namen');map.addLayer(seil,'namen');const WMAX=1000;let sucht=false,nochmal=false;
+async function baeume(){if(sucht){nochmal=true;return}if(aus)return;sucht=true;try{const c=maplibregl.MercatorCoordinate.fromLngLat(map.getCenter()),cx=c.x*32768,cy=c.y*32768,k15=2**(15-GZ),W=[];
+  // einmal das ganze Gebiet mit etwas Rand bepflanzen, das Naechste zuerst; danach bleibt alles stehen
+  for(let y=Math.floor(Y0*k15)-2;y<(Y0+GH)*k15+2;y++)for(let x=Math.floor(X0*k15)-2;x<(X0+GW)*k15+2;x++)W.push([Math.hypot(x+.5-cx,y+.5-cy),x,y]);
+  W.sort((p,q)=>p[0]-q[0]);const soll=W.slice(0,WMAX),S=new Set(soll.map(w=>w[1]+'/'+w[2]));
+  const fehlt=soll.filter(([,x,y])=>{const t=wald.B.get(x+'/'+y);return!t||t.alt});
+  for(let i=0;i<fehlt.length&&!aus;i+=6){const F=await Promise.all(fehlt.slice(i,i+6).map(async([,x,y])=>[x+'/'+y,(await AB.frag({art:'baum',x,y}).catch(()=>null))?.t]));if(aus)break;
+   for(const[k,t]of F)if(t){const t0=wald.B.get(k);if(t0){t.seit=t0.seit??0;wald.loesche(k,t0)}wald.B.set(k,t)}if(!map.isMoving())map.triggerRepaint();await warte(0);if(nochmal)break}
+  for(const[k,t]of wald.B)if(wald.B.size>WMAX+60&&!S.has(k))wald.loesche(k,t)}finally{sucht=false;if(nochmal){nochmal=false;baeumeBald()}}}
 // ---------- Bedienung ----------
 // Eigene Kamerafahrt: easeTo von MapLibre fuehrt mit Gelaende die Hoehe der Kamera nicht nach
 let fahrtN=0;function fahr(z,ms,weich=t=>t*(2-t)){const n=++fahrtN,c=map.getCenter(),a={x:c.lng,y:c.lat,z:map.getZoom(),p:map.getPitch(),b:map.getBearing()},[x,y]=z.center||[a.x,a.y],db=z.bearing==null?0:((z.bearing-a.b)%360+540)%360-180,t0=performance.now();
