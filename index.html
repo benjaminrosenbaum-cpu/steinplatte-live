@@ -748,7 +748,7 @@ body.hell,body.hell #map{background:#e3ecf4}
  <p id="lstand"></p><div id="lliste" class="liste"></div>
  <p><a id="llink" class="offiz" href="https://www.steinplatte.tirol/de/liftstatus.html" target="_blank" rel="noopener">Aktueller Stand direkt bei der Bergbahn</a></p></section>
 <section id="hblatt" class="blatt"><div class="kopf"><h2>Hütten</h2><button id="hx" aria-label="Schließen">✕</button></div><p id="hstand"></p><div id="hliste" class="liste"></div></section>
-<section id="hkarte" class="blatt klein"><div class="kopf"><h2 id="hname"></h2><button id="hkx" aria-label="Schließen">✕</button></div><p id="hart"></p><p id="hzeit"></p><p id="hsonne"></p><a class="breit knopf" id="hmenu" target="_blank" rel="noopener"></a><a class="breit knopf zwei" id="hweb" target="_blank" rel="noopener">Webseite der Hütte</a><a class="breit knopf zwei" id="htel">Anrufen</a><button class="breit" id="hzeige">Auf der Karte zeigen</button><p id="hhin"></p></section>
+<section id="hkarte" class="blatt klein"><div class="kopf"><h2 id="hname"></h2><button id="hkx" aria-label="Schließen">✕</button></div><p id="hart"></p><p id="hzeit"></p><p id="hsonne"></p><a class="breit knopf" id="hmenu" target="_blank" rel="noopener"></a><a class="breit knopf zwei" id="hweb" target="_blank" rel="noopener">Webseite der Hütte</a><a class="breit knopf zwei" id="hgoogle" target="_blank" rel="noopener">★ Bewertungen bei Google</a><a class="breit knopf zwei" id="htel">Anrufen</a><button class="breit" id="hzeige">Auf der Karte zeigen</button><p id="hhin"></p></section>
 <div id="sbar" hidden><div><b id="suhr"></b><span id="stxt"></span><button id="sjetzt">Jetzt</button><button id="sx" aria-label="Sonne ausblenden">✕</button></div><input id="szeit" type="range" min="420" max="1050" step="10" aria-label="Uhrzeit"></div>
 <section id="wblatt" class="blatt"><div class="kopf"><h2>Bergwetter</h2><button id="wx" aria-label="Schließen">✕</button></div><p id="wort"></p><div id="wjetzt" hidden></div><div id="wtage"></div><p id="wstand"></p>
  <p>Vorhersage: <a id="wquelle" href="https://open-meteo.com/" target="_blank" rel="noopener" style="color:var(--link)">Open-Meteo</a> (CC BY 4.0, für Tage zusammengefasst), gerechnet für die Höhe am Berg. Die Neuschneemenge ist eine Schätzung. Bei Lawinengefahr gilt der <a style="color:var(--link)" href="https://lawinen.report" id="wlawine" target="_blank" rel="noopener">Lawinenbericht</a>.</p></section>
@@ -763,7 +763,7 @@ body.hell,body.hell #map{background:#e3ecf4}
  <h3>GPS-Daten</h3><p>Hast du mit einer anderen App oder Uhr aufgezeichnet? Lies die GPX-Datei ein, dann werden die Abfahrten daraus erkannt. Deine GPS-Daten bleiben auf diesem Handy.</p><input type="file" id="gpxf" hidden><button class="breit" id="gpxb">GPX-Datei auswerten</button><button class="breit" id="gpx" hidden>Spur dieses Tages als GPX sichern</button><p id="gpxs" hidden></p>
  <button class="breit" id="weg" hidden>Karten anderer Gebiete vom Handy löschen</button><button class="breit" id="neu">Pistendaten neu laden</button><button class="breit" id="demo">Probefahrt ohne GPS</button><button class="breit" id="leer">Heutige GPS-Spur löschen</button>
  <p>Pistenverlauf und Nummern stammen aus OpenStreetMap (© OpenStreetMap-Mitwirkende). Die Bäume stehen dort, wo das Luftbild Wald zeigt, sind aber gezeichnet und größer als in echt. Das Winterbild ist aus echten Luftbildern (basemap.at, Bayerische Vermessungsverwaltung, CC BY 4.0) und Höhendaten (Mapzen Terrain Tiles, data.gv.at) berechnet. Der Schnee zeigt nicht die aktuelle Schneelage. Die Pfeile auf den Pisten zeigen bergab: ein Winkel heißt unter 25 % steil, zwei 25 bis 40 %, drei darüber. Das Gefälle ist aus dem Geländemodell berechnet und nur ein Richtwert. In 3D sind die Berge um 15 % überhöht. Rund um das Skigebiet ist die Landschaft nur aus den Höhendaten nachempfunden, Wald und Schnee stehen dort nicht genau wie in echt. Außerhalb der Steinplatte berechnet dein Handy das Winterbild selbst; jenseits der Grenze fehlt das Luftbild. Der Liftstatus wird tagsüber etwa alle 15 Minuten von den öffentlichen Seiten der Bergbahnen gelesen und kann sich verspäten. Hütten, Öffnungszeiten und Telefonnummern stammen aus OpenStreetMap und können veraltet sein. Sonne und Schatten sind nur aus Sonnenstand und Bergen berechnet, ohne Wolken, Bäume und Häuser. Ob eine Piste offen oder gesperrt ist, zeigt die App nicht. Es gelten die Schilder vor Ort.</p>
- <p>Version 26</p>
+ <p>Version 27</p>
  <button class="breit" id="zu">Zurück zur Karte</button></section>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -1077,14 +1077,17 @@ function entzerren(){const M=ln.getLayers(),da=[],erste=new Set(),spaet=[],k=map
  for(const m of spaet){const p=pt(m);setz(m,!da.some(q=>q.distanceTo(p)<k))}}
 const nummern=()=>{entzerren();map.getZoom()>=15?lb.addTo(map):lb.remove()};map.on('zoomend',nummern);
 function stand(t){$('stand').textContent=wege.length?`${wege.filter(w=>!w.lift).length} Pistenabschnitte und ${wege.filter(w=>w.lift).length} Lifte gespeichert, Stand ${new Date(t).toLocaleDateString('de-DE')}.`:'Noch keine Pistendaten gespeichert.'}
+const KZWEIG='https://raw.githubusercontent.com/benjaminrosenbaum-cpu/steinplatte-live/karten/';
+const fertigeKarte=async n=>{if(!GEBIETE.includes(G))return null;try{const c=new AbortController(),z=setTimeout(()=>c.abort(),40000),a=await fetch(KZWEIG+n+'-'+G.id+'.json',{signal:c.signal}),j=a.ok?await a.json():null;clearTimeout(z);return j}catch{return null}};
 let laedt=false,leerG=false;
 async function laden(erzwingen){
  const alt=await lager.get('daten');
- if(alt&&!erzwingen){wege=lesen(alt.e);zeichnen();stand(alt.t);bereit();if(Date.now()-alt.t<7*864e5)return}
+ if(alt&&!erzwingen){wege=lesen(alt.e);zeichnen();stand(alt.t);bereit();if(Date.now()-(alt.g||alt.t)<7*864e5)return}
  if(laedt)return;laedt=true;
  const b=BOX.join(','),q=`[out:json][timeout:${ST?25:60}];(way["piste:type"="downhill"](${b});way["aerialway"~"^(${LIFTE})$"](${b}););out tags geom;`;
- let ok=false;
- try{const E=await overpass(q,ST?26000:62000,i=>{if(!wege.length)$('unter').textContent=`Pistendaten werden geladen … (Server ${i+1} von ${SERVER.length})`}),w=lesen(E);if(!ST&&!w.some(x=>!x.lift))leerG=true;else{const e=E.map(({id,tags,geometry})=>({id,tags,geometry}));await lager.set('daten',{t:Date.now(),e});wege=w;zeichnen();stand(Date.now());ok=true;bereit()}}catch{}
+ let ok=false;if(!wege.length)$('unter').textContent='Pistendaten werden geladen …';
+ const K=await fertigeKarte('p');if(K?.e?.length){if(!alt||K.t>alt.t||erzwingen){const w=lesen(K.e);if(w.some(x=>!x.lift)){await lager.set('daten',{t:K.t,g:Date.now(),e:K.e});wege=w;zeichnen();stand(K.t);ok=true;bereit()}}else{ok=true;await lager.set('daten',{...alt,g:Date.now()})}}
+ if(!ok)try{const E=await overpass(q,ST?26000:62000,i=>{if(!wege.length)$('unter').textContent=`Pistendaten werden geladen … (Server ${i+1} von ${SERVER.length})`}),w=lesen(E);if(!ST&&!w.some(x=>!x.lift))leerG=true;else{const e=E.map(({id,tags,geometry})=>({id,tags,geometry}));await lager.set('daten',{t:Date.now(),e});wege=w;zeichnen();stand(Date.now());ok=true;bereit()}}catch{}
  laedt=false;
  if(leerG&&!wege.length){$('titel').textContent='Keine Pisten gefunden';$('unter').textContent='Hier sind in OpenStreetMap keine Skipisten eingetragen. Wähle oben ein anderes Gebiet.';return}
  if(!ok&&!wege.length){const w=Math.max(1,Math.ceil(opWarte()/6e4));$('unter').textContent=`Kartenserver gerade überlastet. Neuer Versuch in ${w<60?w+' Min.':'einigen Stunden'}`;opSpaeter(laden)}
@@ -1119,6 +1122,7 @@ function haeuserZeichnen(liste){const F={schatten:[],wandD:[],wandH:[],flach:[],
 async function haeuserLaden(){const alt=await lager.get('haeuser');if(alt){haeuserZeichnen(alt);return}
  await new Promise(o=>setTimeout(o,wege.length?300:ST?6000:15000));if(leerG)return;
  if(!wege.length)return opSpaeter(haeuserLaden);
+ const fertigH=await fertigeKarte('h');if(fertigH?.length){await lager.set('haeuser',fertigH);haeuserZeichnen(fertigH);dreiD?.haeuser(fertigH);return}
  try{const E=await overpass(ST?`[out:json][timeout:25];way["building"](${HB});out tags geom;`:`[out:json][timeout:60];(way["piste:type"="downhill"](${BOX});way["aerialway"~"^(${LIFTE})$"](${BOX}););node(w)->.p;way["building"](around.p:120)(${BOX});out tags geom 1500;`,ST?26000:70000);if(ST&&!E.length)throw 0;
   const l=E.map(e=>({p:e.geometry.map(p=>[Math.round(p.lat*1e5),Math.round(p.lon*1e5)]),h:Math.min(14,parseFloat(e.tags.height)||(parseFloat(e.tags['building:levels'])||0)*2.9)||0,s:e.tags.aerialway==='station'?1:0}));await lager.set('haeuser',l);haeuserZeichnen(l);dreiD?.haeuser(l)}catch{opSpaeter(haeuserLaden,2)}}
 
@@ -1168,7 +1172,7 @@ const webUrl=u=>/^https?:\/\//i.test(u||'')?u:'';let hNr=0;
 function huetteAuf(i){const h=huetten[i];if(!h)return;const nr=++hNr,ort=G.name.split(/[ -]/)[0];$('hname').textContent=h.n;$('hart').textContent=[HART[h.a]||'Einkehr',letzte&&GB.contains([letzte.la,letzte.lo])?`${de(map.distance([h.la,h.lo],[letzte.la,letzte.lo])/1000,1)} km Luftlinie von dir`:''].filter(Boolean).join(' · ');
  $('hzeit').textContent=h.z?'Öffnungszeiten laut OpenStreetMap: '+zeitText(h.z):'Öffnungszeiten sind nicht eingetragen.';
  const m=webUrl(h.m),w=webUrl(h.w);$('hmenu').href=m||'https://www.google.com/search?q='+encodeURIComponent(`${h.n} ${ort} Speisekarte`);$('hmenu').textContent=m?'Speisekarte ansehen':'Speisekarte im Internet suchen';
- $('hweb').hidden=!w;if(w)$('hweb').href=w;$('htel').hidden=!h.t;if(h.t)$('htel').href='tel:'+h.t.replace(/[^\d+]/g,'');
+ $('hgoogle').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(`${h.n} ${ort}`);$('hweb').hidden=!w;if(w)$('hweb').href=w;$('htel').hidden=!h.t;if(h.t)$('htel').href='tel:'+h.t.replace(/[^\d+]/g,'');
  $('hhin').textContent=m?'Die Speisekarte öffnet sich auf der Seite der Hütte. Dafür brauchst du Netz.':'Für diese Hütte habe ich keinen direkten Link zur Speisekarte gefunden.';
  $('hsonne').textContent='';sonnenZeiten(h.la,h.lo).then(t=>{if(nr===hNr)$('hsonne').textContent=t}).catch(()=>{});
  $('hzeige').onclick=()=>{for(const b of['hkarte','hblatt'])$(b).classList.remove('auf');if(laeuft||demo){folgen=false;$('stext').textContent='Zu mir'}dreiAn?dreiD.zeige(h.la,h.lo):map.setView([h.la,h.lo],Math.max(16,map.getZoom()))};$('hkarte').classList.add('auf')}
