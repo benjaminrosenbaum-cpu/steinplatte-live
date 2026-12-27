@@ -27,7 +27,7 @@ const map=new maplibregl.Map({container:'map3d',attributionControl:false,pixelRa
  canvasContextAttributes:{antialias:true},
  style:{version:8,sources:{
   hoehe:{type:'raster-dem',tiles:['hoehe://{z}/{x}/{y}'],encoding:'terrarium',tileSize:256,minzoom:6,maxzoom:DZ},
-  winter:{type:'raster',tiles:['winter://{z}/{x}/{y}'],tileSize:512,minzoom:5,maxzoom:17},
+  winter:{type:'raster',tiles:['winter://{z}/{x}/{y}'],tileSize:Math.min(2,devicePixelRatio||1)>1.4?300:512,minzoom:5,maxzoom:17},
   uebersicht:{type:'raster',tiles:['winter://{z}/{x}/{y}?u'],tileSize:512,minzoom:5,maxzoom:Math.max(8,Math.floor(start.zoom)-1)},
   pisten:{type:'geojson',data:leer,tolerance:.4},pfeile:{type:'geojson',data:leer,tolerance:0},lifte:{type:'geojson',data:leer},spur:{type:'geojson',data:leer},hell:{type:'geojson',data:leer,tolerance:.1},haus:{type:'geojson',data:leer,tolerance:0},schilder:{type:'geojson',data:leer},sonne:{type:'image',url:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',coordinates:[[box[0],box[3]],[box[2],box[3]],[box[2],box[1]],[box[0],box[1]]]}},
   layers:[{id:'schnee',type:'background',paint:{'background-color':'#e6eef5'}},
@@ -74,7 +74,9 @@ function daten(){const W=A.wege();if(!W.length)return;sperren();const S=[],da=[]
  satz('lifte',W.filter(w=>w.lift&&w.ll.some(p=>GB.contains(p))).map(w=>weg(w.ll,{f:w.zf||w.farbe,i:W.indexOf(w)})));
  for(const w of W)if(w.lift){if(!w.ll.some(p=>GB.contains(p)))continue;const a=w.ll[0],b=w.ll.at(-1),m=k=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];if(w.auf!=null&&w.titel!=='Lift')S.push(punkt(m(.38),{a:'ampel',i:ampel(w.zf,w.auf)}));if(w.titel!=='Lift')S.push(punkt(m(.5),{a:'name',i:nameBild(w.titel)}))}
   else if(w.nr){const i=erste.get(w);if(i!=null){S.push(punkt(w.ll[i],{a:'nr1',i:nrBild(String(w.nr),w.farbe)}));zwei.push([w.nr,...w.m[i]])}}
- for(const w of W)if(!w.lift&&w.nr&&!erste.has(w)){const i=w.m.length>>1,p=w.m[i];if(zwei.some(x=>x[0]===w.nr&&Math.hypot(x[1]-p[0],x[2]-p[1])<600))continue;zwei.push([w.nr,...p]);S.push(punkt(w.ll[i],{a:'nr2',i:nrBild(String(w.nr),w.farbe)}))}
+ // weitere Schilder: in der Mitte jedes Abschnitts und auf langen Pisten etwa alle 700 m
+ for(const w of W)if(!w.lift&&w.nr){const T=[];if(w.fl)T.push(w.m.length>>1);else{const D=[0];for(let i=1;i<w.m.length;i++)D.push(D[i-1]+Math.hypot(w.m[i][0]-w.m[i-1][0],w.m[i][1]-w.m[i-1][1]));const l=D.at(-1),n=Math.max(1,Math.round(l/700));for(let k=0;k<n;k++){const z=l*(k+.5)/n;let i=D.findIndex(d=>d>=z);if(i>0&&z-D[i-1]<D[i]-z)i--;T.push(Math.max(0,i))}}
+  for(const i of T){const p=w.m[i];if(zwei.some(x=>x[0]===w.nr&&Math.hypot(x[1]-p[0],x[2]-p[1])<450))continue;zwei.push([w.nr,...p]);S.push(punkt(w.ll[i],{a:'nr2',i:nrBild(String(w.nr),w.farbe)}))}}
  A.huetten().forEach((h,i)=>{S.push(punkt([h.la,h.lo],{a:'huette',i:huetteBild(),h:i}));S.push(punkt([h.la,h.lo],{a:'hname',i:nameBild(h.n),h:i}))});
  satz('schilder',S);pfeile();seile();if(hutZahl>=0&&A.huetten().length!==hutZahl){almhaeuser();neuPflanzen()}}
 const pfeile=()=>satz('pfeile',A.wege().flatMap(w=>w.pfeile||[]).map(k=>weg(k,{})));
@@ -111,7 +113,7 @@ precision mediump float;in vec2 t;in float l;uniform sampler2D B;uniform float a
   gl.uniform3f(this.u.re,Math.cos(b)*m,Math.sin(b)*m,0);gl.uniform3f(this.u.ob,Math.sin(b)*Math.cos(p)*m,-Math.cos(b)*Math.cos(p)*m,Math.max(.35,Math.sin(p))*m);
   const{e,q0,z:az,g:ag}=this.a,M=this.M4??=new Float32Array(16);let waechst=false;
   // Bildrate beobachten: laeuft das Zoomen nicht fluessig, stehen weniger und dafuer groessere Baeume
-  const jetzt=performance.now(),dt=jetzt-(this.zt||0);this.zt=jetzt;if(map.isMoving()&&dt<250){this.dt=(this.dt||16)*.85+dt*.15;if(this.dt>21)this.max=Math.max(22000,this.max*.98);else if(this.dt<17.8)this.max=Math.min(130000,this.max*1.006)}
+  const jetzt=performance.now(),dt=jetzt-(this.zt||0);this.zt=jetzt;if(map.isMoving()&&dt<250){this.dt=(this.dt||16)*.85+dt*.15;if(this.dt>23)this.max=Math.max(30000,this.max*.98);else if(this.dt<18.5)this.max=Math.min(130000,this.max*1.006)}
   const sicht=t=>{let l=0,r2=0,u=0,o2=0,h2=0;for(let i=0;i<8;i++){const X=(t.x+(i&1?2.1:-.1))*E,Y=(t.y+(i&2?2.1:-.1))*E,Z=(t.h+(i&4?500:-450))*m*E,c=V[3]*X+V[7]*Y+V[11]*Z+V[15],x=V[0]*X+V[4]*Y+V[8]*Z+V[12],y=V[1]*X+V[5]*Y+V[9]*Z+V[13];if(c<=0)h2++;if(x<-c)l++;if(x>c)r2++;if(y<-c)u++;if(y>c)o2++}return l<8&&r2<8&&u<8&&o2<8&&h2<8};
   const e6=1/m;let summe=0;for(const t of this.B.values()){t.da=t.n&&sicht(t);if(!t.da)continue;const w=Math.hypot((t.x+1-kx)*e6,(t.y+1-ky)*e6,kh-t.h);t.f=Math.max(.03,Math.min(1,(1500/Math.max(1,w-450))**1.35));summe+=t.n*t.f}const spar=Math.min(1,this.max/Math.max(1,summe*1.15));
   for(const t of this.B.values()){if(!t.da)continue;const f=t.f*spar,voll=t.n*f,zahl=Math.min(t.n,Math.ceil(voll*1.3));t.seit??=jetzt;const al=Math.min(1,(jetzt-t.seit)/900);if(al<1)waechst=true;/* die letzten Baeume der Liste sind klein und wachsen beim Naeherkommen, statt aufzuploppen */gl.uniform3f(this.u.wu,voll*1.3,1/Math.max(1,voll*.3),al*(2-al));gl.uniform1f(this.u.gr,Math.min(2.9,f**-.4));gl.uniform1f(this.u.ab,f<.6?.3:.42);if(this.so)gl.uniform4f(this.u.so,this.so[0],this.so[1],t.x*this.so[0]-this.so[2],t.y*this.so[1]-this.so[3]);
@@ -292,7 +294,7 @@ let aus=false,hand=0,frei=false,ich=null,spurT=0;
 let klemmT=0;const klemmen=()=>{klemmT=0;if(aus)return;if(map.isMoving()||hand>Date.now()){klemmT=setTimeout(klemmen,250);return}const g=start.grenze,c=map.getCenter(),x=Math.max(g[0],Math.min(g[2],c.lng)),y=Math.max(g[1],Math.min(g[3],c.lat));if(Math.hypot(x-c.lng,y-c.lat)>4e-4)fahr({center:[x,y]},350)};
 map.on('moveend',()=>{baeumeBald();pruefBald(200);
  // reicht das Ausduennen der Baeume nicht, wird das Bild etwas groeber gerechnet
- if(wald.max<=22500&&wald.dt>26&&map.getPixelRatio()>1.5&&Date.now()>hand){wald.dt=16;setTimeout(()=>{if(!map.isMoving())map.setPixelRatio(1.5)},300)}if(!klemmT)klemmT=setTimeout(klemmen,250)});
+ if(wald.max<=30500&&wald.dt>26&&map.getPixelRatio()>1.5&&Date.now()>hand){wald.dt=16;setTimeout(()=>{if(!map.isMoving())map.setPixelRatio(1.5)},300)}if(!klemmT)klemmT=setTimeout(klemmen,250)});
 for(const e of['mousedown','touchstart','wheel'])map.getCanvas().addEventListener(e,()=>{fahrtN++;hand=Date.now()+(e==='wheel'?800:1e9)},{passive:true});
 for(const e of['mouseup','touchend','touchcancel'])addEventListener(e,()=>{if(hand>Date.now()+5000)hand=Date.now()+900},{passive:true});
 map.on('dragstart',e=>{if(e.originalEvent)A.gezogen()});map.on('rotatestart',e=>{if(e.originalEvent)frei=true});
