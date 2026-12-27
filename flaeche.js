@@ -15,11 +15,12 @@ const bm=new Map(),bild=(u,max)=>{if(bm.has(u)){const p=bm.get(u);bm.delete(u);b
  while(bm.size>max){bm.delete(bm.keys().next().value)}return p};
 const feinU=(x,y)=>ST?`bild/fein/${x}/${y}.webp`:`${ORD}/fein/${x}/${y}.jpg`;
 async function winter(z,x,y,roh){const c=leinwand(512,512),g=c.getContext('2d'),f=2**(GZ-z),S=512/f;g.imageSmoothingQuality='high';
- let grob=false;if(A.vorab){const v=await bild(A.vorab,VOLL);if(v)g.drawImage(v,(X0-x*f)*S,(Y0-y*f)*S,GW*S,GH*S)}
- for(const b of bloecke){const x0=(b.x-x*f)*S,y0=(b.y-y*f)*S;if(x0>=512||y0>=512||x0+b.w*S<=0||y0+b.h*S<=0)continue;const i=await bild(b.u,VOLL);if(i)g.drawImage(i,x0,y0,b.w*S+.6,b.h*S+.6);else grob=true}
+ let grob=false,grund=false;if(A.vorab){const v=await bild(A.vorab,VOLL);if(v){g.drawImage(v,(X0-x*f)*S,(Y0-y*f)*S,GW*S,GH*S);grund=true}}
+ // weit herausgezoomt ist das Uebersichtsbild schon scharf genug, die vielen Einzelbilder braucht es dann nicht
+ const reicht=grund&&z+1<=GZ-(GZ>12?2:1);if(!reicht)for(const b of bloecke){const x0=(b.x-x*f)*S,y0=(b.y-y*f)*S;if(x0>=512||y0>=512||x0+b.w*S<=0||y0+b.h*S<=0)continue;const i=await bild(b.u,VOLL);if(i)g.drawImage(i,x0,y0,b.w*S+.6,b.h*S+.6);else grob=true}
  if(z>=15){const n=2**(16-z),s=512/n;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=feinU(x*n+i,y*n+j),b=await A.ausKiste(u);if(b)try{const m=await createImageBitmap(b);g.drawImage(m,i*s,j*s,s,s);m.close()}catch{}}}
  const q=2**(16-z)/512,k16=2**(16-GZ),L0=X0*k16,O0=Y0*k16,R0=(X0+GW)*k16,U0=(Y0+GH)*k16,rand=Math.min(1.5,(R0-L0)*.14),x6=x*2**(16-z),y6=y*2**(16-z),br=2**(16-z);
- const innen=x6-L0>=rand&&y6-O0>=rand&&R0-x6-br>=rand&&U0-y6-br>=rand;c.grob=grob;if(roh&&innen)return c;
+ const leck=grob&&!grund;if(leck)luecke=true;const innen=!leck&&x6-L0>=rand&&y6-O0>=rand&&R0-x6-br>=rand&&U0-y6-br>=rand;c.grob=grob;if(roh&&innen)return c;
  const I=g.getImageData(0,0,512,512),D=I.data;
  // Wald im Bild in der Farbe der stehenden Baeume malen, damit nah und fern gleich aussehen; einzelne Kronen und Luecken als Struktur
  const KR=Math.min(52,1/(2.2*q));
@@ -74,7 +75,9 @@ const N=88;async function pflanzen(x,y){const ort=adr(`baum/${x}/${y}`);let pz;
  return{x:x*2,y:y*2,h:hm,n:P.length,d:F,leer}}
 // ---------- Auftraege der Reihe nach, abgebrochene werden uebersprungen ----------
 const auftrag=[];let laeuft=false;
-async function los(){if(laeuft)return;laeuft=true;while(auftrag.length){const a=auftrag.shift();try{if(a.art==='kachel'){const g=GEN;luecke=false;const b=await winter(a.z,a.x,a.y);postMessage({i:a.i,b,g,l:luecke},[b])}else if(a.art==='sonne'||a.art==='zeiten'){postMessage({i:a.i,r:await(a.art==='sonne'?sonne(a):sonnenzeiten(a))})}else{const g=GEN,t=await pflanzen(a.x,a.y);t.g=g;postMessage({i:a.i,t},[t.d.buffer])}}catch(e){postMessage({i:a.i,f:String(e)})}}laeuft=false}
+async function los(){if(laeuft)return;laeuft=true;while(auftrag.length){
+ // grobe Kartenstuecke zuerst, damit nie eine Luecke steht; bei gleicher Stufe das zuletzt gewuenschte
+ let w=0;for(let i=1;i<auftrag.length;i++){const p=auftrag[i],q=auftrag[w];if(p.art==='kachel'&&q.art==='kachel'&&p.z<=q.z)w=i}const a=auftrag.splice(w,1)[0];try{if(a.art==='kachel'){const g=GEN;luecke=false;const b=await winter(a.z,a.x,a.y);postMessage({i:a.i,b,g,l:luecke},[b])}else if(a.art==='sonne'||a.art==='zeiten'){postMessage({i:a.i,r:await(a.art==='sonne'?sonne(a):sonnenzeiten(a))})}else{const g=GEN,t=await pflanzen(a.x,a.y);t.g=g;postMessage({i:a.i,t},[t.d.buffer])}}catch(e){postMessage({i:a.i,f:String(e)})}}laeuft=false}
 let bereit;onmessage=async({data:d})=>{if(d.art==='start'){bereit=(async()=>{({GZ,X0,Y0,GW,GH,ORD,ST,COS,DZ,VOLL,UE,BASIS,bloecke}=d);A={ausKiste,feldZ,hoeheIn,vorab:d.vorab};try{if(d.kiste)kiste=await caches.open(d.kiste)}catch{}try{hKiste=await caches.open('hoehe-v1')}catch{}})();return}
  if(d.art==='sperr'){SPERR=d.l;return}if(d.art==='bild'){offen.get(d.i)?.(d.b);offen.delete(d.i);return}
  if(d.art==='weg'){const k=auftrag.findIndex(a=>a.i===d.i);if(k>=0)auftrag.splice(k,1);return}
