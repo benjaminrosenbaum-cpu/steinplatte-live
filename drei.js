@@ -11,13 +11,14 @@ const leinwand=(w,h)=>{if(window.OffscreenCanvas)return new OffscreenCanvas(w,h)
 const bloecke=A.teile.map((t,i)=>ST?{u:t.options.datei,x:X0+(i%2)*5,y:Y0+(i>>1)*5,w:5,h:5}:{u:t.options.datei,...t.options.block});
 const feinU=(x,y)=>ST?`bild/fein/${x}/${y}.webp`:`${ORD}/fein/${x}/${y}.jpg`;
 async function winter(z,x,y,roh){const c=leinwand(512,512),g=c.getContext('2d'),f=2**(GZ-z),S=512/f;g.imageSmoothingQuality='high';
- for(const b of bloecke){const x0=(b.x-x*f)*S,y0=(b.y-y*f)*S;if(x0>=512||y0>=512||x0+b.w*S<=0||y0+b.h*S<=0)continue;const i=await bild(b.u,14);if(i)g.drawImage(i,x0,y0,b.w*S+.6,b.h*S+.6)}
+ let grob=false;if(A.vorab){const v=await bild(A.vorab,14);if(v)g.drawImage(v,(X0-x*f)*S,(Y0-y*f)*S,GW*S,GH*S)}
+ for(const b of bloecke){const x0=(b.x-x*f)*S,y0=(b.y-y*f)*S;if(x0>=512||y0>=512||x0+b.w*S<=0||y0+b.h*S<=0)continue;const i=await bild(b.u,14);if(i)g.drawImage(i,x0,y0,b.w*S+.6,b.h*S+.6);else grob=true}
  if(z>=15){const n=2**(16-z),s=512/n;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=feinU(x*n+i,y*n+j),b=await A.ausKiste(u);if(b)try{const m=await createImageBitmap(b);g.drawImage(m,i*s,j*s,s,s);m.close()}catch{}}}
- if(roh)return c;
+ if(roh){c.grob=grob;return c}
  // Wald im Bild in der Farbe der stehenden Baeume malen, damit nah und fern gleich aussehen; Kartenrand weich auslaufen lassen
  const I=g.getImageData(0,0,512,512),D=I.data,q=2**(16-z)/512,k16=2**(16-GZ),L0=X0*k16,O0=Y0*k16,R0=(X0+GW)*k16,U0=(Y0+GH)*k16,rand=Math.min(1.2,(R0-L0)*.12),x6=x*2**(16-z),y6=y*2**(16-z),nah=x6-L0<rand||y6-O0<rand||R0-x6-512*q<rand||U0-y6-512*q<rand;
  for(let j=0,o=0;j<512;j++)for(let i=0;i<512;i++,o+=4){if(!D[o+3])continue;const R=D[o],G=D[o+1],B=D[o+2],l=.299*R+.587*G+.114*B,w=Math.min(1,Math.max(0,(G-B+5)/7))*Math.min(1,Math.max(0,(190-l)/34))*.88;
-  if(w>0){const h=Math.max(.62,Math.min(1.32,1+(l-mittel)/150));D[o]=R+(WF[0]*h-R)*w;D[o+1]=G+(WF[1]*h-G)*w;D[o+2]=B+(WF[2]*h-B)*w}
+  if(w>0){const h=Math.max(.84,Math.min(1.2,1+(l-mittel)/260));D[o]=R+(WF[0]*h-R)*w;D[o+1]=G+(WF[1]*h-G)*w;D[o+2]=B+(WF[2]*h-B)*w}
   if(nah){const X=x6+i*q,Y=y6+j*q,d=Math.min(X-L0,Y-O0,R0-X,U0-Y)/rand;if(d<1){const t=d<0?0:d;D[o+3]*=t*t*(3-2*t)}}}
  g.putImageData(I,0,0);return c.transferToImageBitmap?c.transferToImageBitmap():createImageBitmap(c)}
 const WF=[112,136,128];let mittel=100;
@@ -25,34 +26,35 @@ const teil=u=>u.split('://')[1].split('?')[0].split('/').map(Number);
 maplibregl.addProtocol('winter',async p=>({data:await winter(...teil(p.url))}));
 maplibregl.addProtocol('hoehe',async p=>{const b=await A.hoehenBild(...teil(p.url));return{data:await b.arrayBuffer()}});
 // ---------- Karte ----------
-const mp=m=>['interpolate',['exponential',2],['zoom'],9,m/(MPX/2/2**9),22,m/(MPX/2/2**22)],leer={type:'FeatureCollection',features:[]};
+const mp=(m,min=0)=>['interpolate',['exponential',2],['zoom'],10,min+m/(MPX/2/2**10),22,m/(MPX/2/2**22)],leer={type:'FeatureCollection',features:[]};
 const box=[GB.getWest(),GB.getSouth(),GB.getEast(),GB.getNorth()],rund={'line-cap':'round','line-join':'round'};
 const start=A.blick();
-const map=new maplibregl.Map({container:'map3d',attributionControl:false,pixelRatio:Math.min(2,devicePixelRatio||1),maxPitch:76,minZoom:Math.max(9.5,start.zoom-.45),maxZoom:17.6,fadeDuration:0,maxTileCacheZoomLevels:3,center:start.center,zoom:start.zoom,pitch:start.pitch,bearing:start.bearing,dragRotate:true,
+const map=new maplibregl.Map({container:'map3d',attributionControl:false,pixelRatio:Math.min(2,devicePixelRatio||1),maxPitch:74,minZoom:Math.max(9.5,start.zoom-.45),maxZoom:17.6,fadeDuration:0,maxTileCacheZoomLevels:3,center:start.center,zoom:start.zoom,pitch:start.pitch,bearing:start.bearing,dragRotate:true,
  canvasContextAttributes:{antialias:true},
  style:{version:8,sources:{
   hoehe:{type:'raster-dem',tiles:['hoehe://{z}/{x}/{y}'],encoding:'terrarium',tileSize:256,minzoom:6,maxzoom:DZ},
   schatten:{type:'raster-dem',tiles:['hoehe://{z}/{x}/{y}'],encoding:'terrarium',tileSize:256,minzoom:6,maxzoom:Math.min(DZ,12)},
   winter:{type:'raster',tiles:['winter://{z}/{x}/{y}'],tileSize:512,minzoom:10,maxzoom:16,bounds:box},
-  pisten:{type:'geojson',data:leer,tolerance:.1},pfeile:{type:'geojson',data:leer,tolerance:0},lifte:{type:'geojson',data:leer},spur:{type:'geojson',data:leer},hell:{type:'geojson',data:leer,tolerance:.1},haus:{type:'geojson',data:leer,tolerance:0},schilder:{type:'geojson',data:leer}},
+  pisten:{type:'geojson',data:leer,tolerance:.4},pfeile:{type:'geojson',data:leer,tolerance:0},lifte:{type:'geojson',data:leer},spur:{type:'geojson',data:leer},hell:{type:'geojson',data:leer,tolerance:.1},haus:{type:'geojson',data:leer,tolerance:0},schilder:{type:'geojson',data:leer}},
   layers:[{id:'schnee',type:'background',paint:{'background-color':'#e6eef5'}},
+  {id:'land',type:'color-relief',source:'schatten',paint:{'color-relief-opacity':1,'color-relief-color':['interpolate',['linear'],['elevation'],300,'#d5e0e1',650,'#c3d1d0',950,'#a9bdb7',1550,'#a5bab3',1850,'#d4e0e6',2150,'#eff5fa']}},
   {id:'relief',type:'hillshade',source:'schatten',paint:{'hillshade-illumination-direction':305,'hillshade-illumination-anchor':'map','hillshade-exaggeration':.55,'hillshade-shadow-color':'#5f7f9c','hillshade-highlight-color':'#ffffff','hillshade-accent-color':'#8aa5bb'}},
   {id:'winter',type:'raster',source:'winter',paint:{'raster-fade-duration':0}},
-  {id:'rand',type:'line',source:'pisten',filter:['!=',['get','fl'],1],layout:rund,paint:{'line-color':'#fff','line-width':mp(33),'line-opacity':.75}},
+  {id:'rand',type:'line',source:'pisten',filter:['!=',['get','fl'],1],layout:rund,paint:{'line-color':'#fff','line-width':mp(33,3.4),'line-opacity':.8}},
   {id:'flaeche',type:'fill',source:'pisten',filter:['==',['get','fl'],1],paint:{'fill-color':['get','f'],'fill-opacity':.55}},
   {id:'hell',type:'line',source:'hell',layout:rund,paint:{'line-color':'#ffd23f','line-width':mp(52)}},
-  {id:'piste',type:'line',source:'pisten',filter:['all',['!=',['get','fl'],1],['!=',['get','r'],1]],layout:rund,paint:{'line-color':['get','f'],'line-width':mp(23),'line-opacity':.8}},
-  {id:'route',type:'line',source:'pisten',filter:['==',['get','r'],1],layout:{'line-cap':'butt'},paint:{'line-color':['get','f'],'line-width':mp(12),'line-opacity':.85,'line-dasharray':[1.6,1.2]}},
+  {id:'piste',type:'line',source:'pisten',filter:['all',['!=',['get','fl'],1],['!=',['get','r'],1]],layout:rund,paint:{'line-color':['get','f'],'line-width':mp(23,2.1),'line-opacity':.86}},
+  {id:'route',type:'line',source:'pisten',filter:['==',['get','r'],1],layout:{'line-cap':'butt'},paint:{'line-color':['get','f'],'line-width':mp(12,1.6),'line-opacity':.9,'line-dasharray':[1.6,1.2]}},
   {id:'pfeile',type:'line',source:'pfeile',minzoom:12.6,layout:rund,paint:{'line-color':'#fff','line-width':mp(2.6),'line-opacity':['interpolate',['linear'],['zoom'],12.6,0,13.2,.95]}},
   {id:'spur',type:'line',source:'spur',layout:rund,paint:{'line-color':'#ff2e7e','line-width':mp(5),'line-opacity':.85}},
-  {id:'lift',type:'line',source:'lifte',layout:rund,paint:{'line-color':['get','f'],'line-width':['interpolate',['exponential',2],['zoom'],9,1.6,13.5,2.2,17.5,16]}},
+  {id:'lift',type:'line',source:'lifte',layout:rund,paint:{'line-color':'#1d3850','line-width':mp(5,1.4),'line-opacity':.28}},
   {id:'wand',type:'fill-extrusion',source:'haus',minzoom:13,paint:{'fill-extrusion-color':'#8a5a3a','fill-extrusion-height':['*',UE,['get','h']],'fill-extrusion-vertical-gradient':true}},
   {id:'dach',type:'fill-extrusion',source:'haus',minzoom:13,paint:{'fill-extrusion-color':'#fbfdff','fill-extrusion-base':['*',UE,['get','h']],'fill-extrusion-height':['*',UE,['+',['get','h'],1.3]]}},
   {id:'namen',type:'symbol',source:'schilder',minzoom:14,filter:['==',['get','a'],'name'],layout:{'icon-image':['get','i'],'icon-anchor':'bottom','icon-offset':[0,-16]}},
-  {id:'ampel',type:'symbol',source:'schilder',filter:['==',['get','a'],'ampel'],layout:{'icon-image':['get','i'],'icon-size':['interpolate',['linear'],['zoom'],11,.6,15,1]}},
-  {id:'nummer2',type:'symbol',source:'schilder',filter:['==',['get','a'],'nr2'],layout:{'icon-image':['get','i'],'icon-anchor':'bottom','icon-size':['interpolate',['linear'],['zoom'],11,.7,15,1],'icon-padding':0}},
-  {id:'nummer',type:'symbol',source:'schilder',filter:['==',['get','a'],'nr1'],layout:{'icon-image':['get','i'],'icon-anchor':'bottom','icon-allow-overlap':true,'icon-size':['interpolate',['linear'],['zoom'],11,.7,15,1]}}],
-  sky:{'sky-color':'#5f9fdc','horizon-color':'#d8e8f5','fog-color':'#dbe8f3','sky-horizon-blend':.7,'horizon-fog-blend':.6,'fog-ground-blend':.75},
+  {id:'ampel',type:'symbol',source:'schilder',filter:['==',['get','a'],'ampel'],layout:{'icon-image':['get','i'],'icon-size':['interpolate',['linear'],['zoom'],start.zoom-.45,.5,start.zoom+2,.95]}},
+  {id:'nummer2',type:'symbol',source:'schilder',filter:['==',['get','a'],'nr2'],layout:{'icon-image':['get','i'],'icon-anchor':'bottom','icon-size':['interpolate',['linear'],['zoom'],start.zoom-.45,A.viele()?.56:.74,start.zoom+2,1],'icon-padding':0}},
+  {id:'nummer',type:'symbol',source:'schilder',filter:['==',['get','a'],'nr1'],layout:{'icon-image':['get','i'],'icon-anchor':'bottom','icon-allow-overlap':true,'icon-size':['interpolate',['linear'],['zoom'],start.zoom-.45,A.viele()?.56:.74,start.zoom+2,1]}}],
+  sky:{'sky-color':'#3f8edb','horizon-color':'#cfe4f6','fog-color':'#d3e4f2','sky-horizon-blend':.7,'horizon-fog-blend':.6,'fog-ground-blend':.75},
   light:{anchor:'map',position:[1.4,305,40],intensity:.4}}});
 await new Promise((ja,nein)=>{map.once('load',ja);setTimeout(()=>nein(new Error('zeit')),25000);map.getCanvas().addEventListener('webglcontextlost',()=>A.ausfall())});
 map.setTerrain({source:'hoehe',exaggeration:UE});map.touchPitch.enable();
@@ -63,14 +65,17 @@ const ampel=(farbe,an)=>{const id='a'+farbe;zeichne(id,26,26,g=>{g.beginPath();g
 const mess=document.createElement('canvas').getContext('2d');
 const nameBild=t=>{const id='t'+t;mess.font='600 12px system-ui,sans-serif';zeichne(id,Math.ceil(mess.measureText(t).width)+10,20,g=>{g.font='600 12px system-ui,sans-serif';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=4;g.strokeStyle='#ffffffe6';g.strokeText(t,5,10);g.fillStyle='#2b1a52';g.fillText(t,5,10)});return id};
 const punkt=(p,e)=>({type:'Feature',properties:e,geometry:{type:'Point',coordinates:[p[1],p[0]]}}),weg=(k,e,fl)=>({type:'Feature',properties:e,geometry:fl?{type:'Polygon',coordinates:[k.map(p=>[p[1],p[0]])]}:{type:'LineString',coordinates:k.map(p=>[p[1],p[0]])}}),satz=(id,f)=>map.getSource(id).setData({type:'FeatureCollection',features:f});
-function daten(){const W=A.wege();if(!W.length)return;const S=[],nrn=new Set(),da=[],eng=!ST&&new Set(W.map(w=>w.nr)).size>40;
+function daten(){const W=A.wege();if(!W.length)return;const S=[],da=[],erste=new Map(),NR=new Map();for(const w of W)if(!w.lift&&w.nr){if(!NR.has(w.nr))NR.set(w.nr,[]);NR.get(w.nr).push(w)}
+ for(const[n,L1]of[...NR].sort((a,b)=>a[1].reduce((s,w)=>s+w.m.length,0)-b[1].reduce((s,w)=>s+w.m.length,0))){let best=null;for(const w of L1){const K=w.m.length,st=Math.max(1,Math.floor(K/12));for(let i=0;i<K;i+=st){const p=w.m[i],d=Math.min(1500,...da.map(q=>Math.hypot(q[0]-p[0],q[1]-p[1])))-Math.abs(i/(K-1||1)-.5)*160;if(!best||d>best.d)best={d,w,i,p}}}da.push(best.p);erste.set(best.w,best.i)}
+ const zwei=[];
  satz('pisten',W.filter(w=>!w.lift).map(w=>weg(w.kurve,{f:w.farbe,fl:w.fl?1:0,r:w.route?1:0,i:W.indexOf(w)},w.fl)));
  satz('lifte',W.filter(w=>w.lift&&w.ll.some(p=>GB.contains(p))).map(w=>weg(w.ll,{f:w.zf||w.farbe,i:W.indexOf(w)})));
  for(const w of W)if(w.lift){if(!w.ll.some(p=>GB.contains(p)))continue;const a=w.ll[0],b=w.ll.at(-1),m=k=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];if(w.auf!=null&&w.titel!=='Lift')S.push(punkt(m(.38),{a:'ampel',i:ampel(w.zf,w.auf)}));if(w.titel!=='Lift')S.push(punkt(m(.5),{a:'name',i:nameBild(w.titel)}))}
-  else if(w.nr){const i=w.m.length>>1,p=w.m[i];if(da.some(x=>x[0]===w.nr&&Math.hypot(x[1]-p[0],x[2]-p[1])<600))continue;da.push([w.nr,...p]);S.push(punkt(w.ll[i],{a:!eng&&!nrn.has(w.nr)?'nr1':'nr2',i:nrBild(String(w.nr),w.farbe)}));nrn.add(w.nr)}
- satz('schilder',S);pfeile()}
+  else if(w.nr){const i=erste.get(w);if(i!=null){S.push(punkt(w.ll[i],{a:'nr1',i:nrBild(String(w.nr),w.farbe)}));zwei.push([w.nr,...w.m[i]])}}
+ for(const w of W)if(!w.lift&&w.nr&&!erste.has(w)){const i=w.m.length>>1,p=w.m[i];if(zwei.some(x=>x[0]===w.nr&&Math.hypot(x[1]-p[0],x[2]-p[1])<600))continue;zwei.push([w.nr,...p]);S.push(punkt(w.ll[i],{a:'nr2',i:nrBild(String(w.nr),w.farbe)}))}
+ satz('schilder',S);pfeile();seile()}
 const pfeile=()=>satz('pfeile',A.wege().flatMap(w=>w.pfeile||[]).map(k=>weg(k,{})));
-function haeuser(l){satz('haus',l.filter(g=>g.p.length>3).map(g=>({type:'Feature',properties:{h:g.h||5.5},geometry:{type:'Polygon',coordinates:[g.p.map(p=>[p[1]/1e5,p[0]/1e5])]}})))}
+let hausL=[];function haeuser(l){hausL=l;satz('haus',l.filter(g=>g.p.length>3).map(g=>({type:'Feature',properties:{h:g.h||5.5},geometry:{type:'Polygon',coordinates:[g.p.map(p=>[p[1]/1e5,p[0]/1e5])]}})))}
 // ---------- Baeume: stehen dort, wo das Winterbild Wald zeigt ----------
 const wald={id:'baeume',type:'custom',renderingMode:'3d',B:new Map(),loesche(k,t){if(t.v){this.gl.deleteVertexArray(t.v);this.gl.deleteBuffer(t.b)}this.B.delete(k)},
  onAdd(m,gl){const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x},P=this.P=gl.createProgram();
@@ -96,25 +101,49 @@ precision mediump float;in vec2 t;in float l;uniform sampler2D B;uniform float a
    if(!t.v){t.v=gl.createVertexArray();gl.bindVertexArray(t.v);gl.bindBuffer(gl.ARRAY_BUFFER,this.q);gl.enableVertexAttribArray(e);gl.vertexAttribPointer(e,2,gl.FLOAT,false,0,0);t.b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,t.b);gl.bufferData(gl.ARRAY_BUFFER,t.d,gl.STATIC_DRAW);t.d=null;gl.enableVertexAttribArray(o);gl.vertexAttribPointer(o,4,gl.FLOAT,false,20,0);gl.vertexAttribDivisor(o,1);gl.enableVertexAttribArray(s);gl.vertexAttribPointer(s,1,gl.FLOAT,false,20,16);gl.vertexAttribDivisor(s,1)}
    else gl.bindVertexArray(t.v);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,zahl)}
   gl.bindVertexArray(null)}};
+// ---------- Lifte als gespannte Seile mit Stuetzen ----------
+const seil={id:'seile',type:'custom',renderingMode:'3d',n:0,
+ onAdd(m,gl){this.gl=gl;const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x},P=this.P=gl.createProgram();
+  gl.attachShader(P,sh(gl.VERTEX_SHADER,`#version 300 es
+in vec2 e;in vec3 a,b;in vec4 f;uniform mat4 M;uniform vec2 g;out vec3 c;
+void main(){vec4 p=M*vec4(a,1.),q=M*vec4(b,1.);c=f.rgb;if(p.w<1e-6||q.w<1e-6){gl_Position=vec4(2.,2.,2.,1.);return;}vec2 d=(q.xy/q.w-p.xy/p.w)*g;float l=max(length(d),1e-4);vec2 n=vec2(-d.y,d.x)/l;vec4 r=e.x<.5?p:q;r.xy+=n*(e.y-.5)*f.a*2./g*r.w;r.z-=2e-5*r.w;gl_Position=r;}`));
+  gl.attachShader(P,sh(gl.FRAGMENT_SHADER,`#version 300 es
+precision mediump float;in vec3 c;out vec4 o;void main(){o=vec4(c,1.);}`));gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(P));
+  this.M=gl.getUniformLocation(P,'M');this.g=gl.getUniformLocation(P,'g');this.q=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.q);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);this.b=gl.createBuffer();
+  this.v=gl.createVertexArray();gl.bindVertexArray(this.v);const at=(n,k,o,buf,s)=>{const l=gl.getAttribLocation(P,n);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,k,gl.FLOAT,false,s,o);gl.vertexAttribDivisor(l,s?1:0)};at('e',2,0,this.q,0);at('a',3,0,this.b,40);at('b',3,12,this.b,40);at('f',4,24,this.b,40);gl.bindVertexArray(null);if(this.d)this.setz(this.d)},
+ setz(d){this.d=d;this.n=d.length/10;if(!this.gl)return;this.gl.bindBuffer(this.gl.ARRAY_BUFFER,this.b);this.gl.bufferData(this.gl.ARRAY_BUFFER,d,this.gl.STATIC_DRAW)},
+ render(gl,a){if(!this.n)return;const V=a.defaultProjectionData.mainMatrix,E=1/65536,M=new Float32Array(16),r=devicePixelRatio>2?2:devicePixelRatio||1;for(let i=0;i<4;i++){M[i]=V[i]*E;M[4+i]=V[4+i]*E;M[8+i]=V[8+i]*E;M[12+i]=V[i]*SX*E+V[4+i]*SY*E+V[12+i]}
+  gl.useProgram(this.P);gl.uniformMatrix4fv(this.M,false,M);gl.uniform2f(this.g,gl.drawingBufferWidth/r,gl.drawingBufferHeight/r);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.disable(gl.STENCIL_TEST);gl.bindVertexArray(this.v);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,this.n);gl.bindVertexArray(null)}};
+const SX=X0*2**(16-GZ),SY=Y0*2**(16-GZ);let seilN=0;
+async function seile(){const n=++seilN,me=65536/(40075016.7*COS),F=[];try{for(const w of A.wege()){if(!w.lift||!w.ll.some(p=>GB.contains(p)))continue;const c=w.zf||w.farbe,f=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),T=[],schlepp=/schlepp|teller|seil|band|bügel/i.test(w.art||'');
+   for(let i=0;i<w.ll.length;i++){const a=w.ll[i],b=w.ll[i+1];const k=b?Math.max(1,Math.round(Math.hypot(w.m[i+1][0]-w.m[i][0],w.m[i+1][1]-w.m[i][1])/130)):1;for(let j=0;j<k;j++)T.push(b?[a[0]+(b[0]-a[0])*j/k,a[1]+(b[1]-a[1])*j/k]:a)}
+   let vor=null;for(let i=0;i<T.length;i++){const p=T[i],m=maplibregl.MercatorCoordinate.fromLngLat([p[1],p[0]]),x=m.x*65536-SX,y=m.y*65536-SY,h=await A.hoeheAn(p[0],p[1]),o=/band/i.test(w.art||'')?1:schlepp?5:i&&i<T.length-1?13:7,u=h*UE*me,z=(h+o)*UE*me;F.push(x,y,u,x,y,z,.33,.37,.42,1.5);if(vor)F.push(...vor,x,y,z,...f,2.6);vor=[x,y,z]}}
+  if(n===seilN){seil.setz(new Float32Array(F));map.triggerRepaint()}}catch{setTimeout(()=>{if(n===seilN)seile()},20000)}}
 const zz=(x,y,k)=>{let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(k,2147483647);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
 // Eine Kachel der Stufe 15 (rund 800 m). Die Baeume sind gemischt, so reicht fuer die Ferne der vordere Teil der Liste
 const N=88;async function pflanzen(x,y){const c=await winter(15,x,y,true),k=leinwand(N,N),g=k.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(c,0,0,N,N);const D=g.getImageData(0,0,N,N).data,me=1/(40075016.7*COS)*65536,P=[];
- const H=await hoehe(x/32768,y/32768,1/32768);let leer=false;
- for(let j=0;j<N;j++)for(let i=0;i<N;i++){const o=(j*N+i)*4;if(D[o+3]<250){leer=true;continue}const l=.299*D[o]+.587*D[o+1]+.114*D[o+2],X=x*N+i,Y=y*N+j;if(l>168+(zz(X,Y,1)-.5)*26||D[o+2]>D[o+1]+2)continue;
-  const u=(i+zz(X,Y,2))/N,v=(j+zz(X,Y,3))/N,h=H(u,v);P.push([zz(X,Y,7),u*2,v*2,h*UE*me,(9+8*zz(X,Y,4))*(h>1750?.6:h>1500?.8:1)*UE,Math.floor(zz(X,Y,5)*4)+zz(X,Y,6)*.98])}
+ const H=await hoehe(x/32768,y/32768,1/32768),leer=!!c.grob;
+ // Pisten, Lifttrassen und Haeuser freihalten
+ const Q=N*4,k2=leinwand(Q,Q),f=k2.getContext('2d',{willReadFrequently:true}),mpx=40075016.7*COS/32768/Q;f.lineCap=f.lineJoin='round';
+ const pt=(la,lo)=>{const m=maplibregl.MercatorCoordinate.fromLngLat([lo,la]);return[(m.x*32768-x)*Q,(m.y*32768-y)*Q]},pfad=(L1,b)=>{const P=L1.map(p=>pt(p[0],p[1]));if(!P.some((p,i)=>{const q=P[i+1]||p;return Math.max(p[0],q[0])>-20&&Math.min(p[0],q[0])<Q+20&&Math.max(p[1],q[1])>-20&&Math.min(p[1],q[1])<Q+20}))return;f.beginPath();P.forEach((p,i)=>i?f.lineTo(p[0],p[1]):f.moveTo(p[0],p[1]));if(b){f.lineWidth=b/mpx;f.stroke()}else f.fill()};
+ for(const w of A.wege())if(w.lift)pfad(w.ll,14);else{if(w.fl)pfad(w.kurve,0);pfad(w.kurve,w.route?22:42)}
+ for(const h of hausL)pfad(h.p.map(p=>[p[0]/1e5,p[1]/1e5]),9);
+ const frei=f.getImageData(0,0,Q,Q).data;
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const o=(j*N+i)*4;if(D[o+3]<250)continue;const l=.299*D[o]+.587*D[o+1]+.114*D[o+2],X=x*N+i,Y=y*N+j;if(l>168+(zz(X,Y,1)-.5)*26||D[o+2]>D[o+1]+2)continue;
+  const u=(i+zz(X,Y,2))/N,v=(j+zz(X,Y,3))/N,h=H(u,v);if(frei[(Math.min(Q-1,v*Q|0)*Q+Math.min(Q-1,u*Q|0))*4+3]>60)continue;P.push([zz(X,Y,7),u*2,v*2,h*UE*me,(9+8*zz(X,Y,4))*(h>1750?.6:h>1500?.8:1)*UE,Math.floor(zz(X,Y,5)*4)+zz(X,Y,6)*.98])}
  P.sort((a,b)=>a[0]-b[0]);const F=new Float32Array(P.length*5);P.forEach((p,i)=>F.set([p[1],p[2],p[3],p[4],p[5]],i*5));const mh=await hoehe(x/32768,y/32768,1/32768);return{x:x*2,y:y*2,h:mh(.5,.5)*UE,n:P.length,d:F,leer}}
-map.addLayer(wald,'namen');let sucht=false,nochmal=false;
+map.addLayer(wald,'namen');map.addLayer(seil,'namen');let sucht=false,nochmal=false;
 async function baeume(){if(sucht){nochmal=true;return}if(aus)return;sucht=true;try{const c=maplibregl.MercatorCoordinate.fromLngLat(map.getCenter()),cx=c.x*32768,cy=c.y*32768,r=6,k15=2**(15-GZ),W=[];
   for(let y=Math.max(Math.floor(Y0*k15),Math.floor(cy-r));y<Math.min((Y0+GH)*k15,cy+r);y++)for(let x=Math.max(Math.floor(X0*k15),Math.floor(cx-r));x<Math.min((X0+GW)*k15,cx+r);x++){const d=Math.hypot(x+.5-cx,y+.5-cy);if(d<r)W.push([d,x,y])}
   W.sort((p,q)=>p[0]-q[0]);const soll=W.slice(0,96),S=new Set(soll.map(w=>w[1]+'/'+w[2]));
-  for(const[,x,y]of soll){const k=x+'/'+y;if(wald.B.has(k))continue;if(aus)break;const t=await pflanzen(x,y).catch(()=>null);if(t){wald.B.set(k,t);map.triggerRepaint()}await warte(map.isMoving()?60:8);if(nochmal)break}
+  for(const[,x,y]of soll){const k=x+'/'+y;{const t0=wald.B.get(k);if(t0&&!t0.alt)continue}if(aus)break;const t=await pflanzen(x,y).catch(()=>null);if(t){const t0=wald.B.get(k);if(t0)wald.loesche(k,t0);wald.B.set(k,t);map.triggerRepaint()}await warte(map.isMoving()?60:8);if(nochmal)break}
   for(const[k,t]of wald.B)if(wald.B.size>110&&!S.has(k))wald.loesche(k,t)}finally{sucht=false;if(nochmal){nochmal=false;baeumeBald()}}}
 // ---------- Bedienung ----------
 // Eigene Kamerafahrt: easeTo von MapLibre fuehrt mit Gelaende die Hoehe der Kamera nicht nach
 let fahrtN=0;function fahr(z,ms,weich=t=>t*(2-t)){const n=++fahrtN,c=map.getCenter(),a={x:c.lng,y:c.lat,z:map.getZoom(),p:map.getPitch(),b:map.getBearing()},[x,y]=z.center||[a.x,a.y],db=z.bearing==null?0:((z.bearing-a.b)%360+540)%360-180,t0=performance.now();
  const s=()=>{if(n!==fahrtN||aus)return;const k=ms?Math.min(1,(performance.now()-t0)/ms):1,q=weich(k);map.jumpTo({center:[a.x+(x-a.x)*q,a.y+(y-a.y)*q],zoom:a.z+((z.zoom??a.z)-a.z)*q,pitch:a.p+((z.pitch??a.p)-a.p)*q,bearing:a.b+db*q,padding:unten()});if(k<1)requestAnimationFrame(s)};s()}
 let bT=0;const baeumeBald=()=>{if(!bT)bT=setTimeout(()=>{bT=0;baeume()},250)};
-let aus=false,hand=0,frei=false,ich=null,neuT=0,spurT=0;
+let frisch=[],alles=false,aus=false,hand=0,frei=false,ich=null,neuT=0,spurT=0;
 // Ausserhalb der Pisten sanft zurueckholen: nie direkt aus dem Kartenereignis heraus, sonst ruft es sich endlos selbst auf
 let klemmT=0;const klemmen=()=>{klemmT=0;if(aus)return;if(map.isMoving()||hand>Date.now()){klemmT=setTimeout(klemmen,250);return}const g=start.grenze,c=map.getCenter(),x=Math.max(g[0],Math.min(g[2],c.lng)),y=Math.max(g[1],Math.min(g[3],c.lat));if(Math.hypot(x-c.lng,y-c.lat)>4e-4)fahr({center:[x,y]},350)};
 map.on('moveend',()=>{baeumeBald();if(!klemmT)klemmT=setTimeout(klemmen,250)});
@@ -123,8 +152,9 @@ for(const e of['mouseup','touchend','touchcancel'])addEventListener(e,()=>{if(ha
 map.on('dragstart',e=>{if(e.originalEvent)A.gezogen()});map.on('rotatestart',e=>{if(e.originalEvent)frei=true});
 map.on('click',e=>{const q=e.point,f=map.queryRenderedFeatures([[q.x-9,q.y-9],[q.x+9,q.y+9]],{layers:['piste','route','flaeche','lift']})[0];if(!f)return;const d=document.createElement('div');d.textContent=A.text(A.wege()[f.properties.i]);d.style.cssText='white-space:pre-line;color:#12313f;font-size:15px;line-height:1.35';new maplibregl.Popup({closeButton:false,maxWidth:'260px'}).setLngLat(e.lngLat).setDOMContent(d).addTo(map)});
 const unten=()=>({top:60,bottom:A.panel(),left:0,right:0});map.setPadding(unten());
-daten();const hl=await A.haeuserDa();if(hl)haeuser(hl);baeume();
-return{map,wald,daten,pfeile,haeuser,
+await 0;daten();const hl=await A.haeuserDa();if(hl)haeuser(hl);baeume();
+const neuPflanzen=()=>{for(const t of wald.B.values())t.alt=true;baeumeBald()};let wegeAlt=A.wege();
+return{map,wald,pfeile,daten(){daten();if(A.wege()!==wegeAlt){wegeAlt=A.wege();neuPflanzen()}},haeuser(l){haeuser(l);neuPflanzen()},
  ansicht(b,weich){frei=true;fahr(b,weich?900:0)},
  hier(la,lo,kurs,folgen,weich){if(!ich){const e=document.createElement('div');e.className='ich';e.innerHTML='<svg width="68" height="68" viewBox="-22 -22 44 44"><path d="M0-19 14 15 0 7-14 15Z" stroke-width="3.5" stroke-linejoin="round"/></svg>';ich=new maplibregl.Marker({element:e,rotationAlignment:'map',pitchAlignment:'map',opacityWhenCovered:.55}).setLngLat([lo,la]).addTo(map);
    frei=false;if(folgen)map.jumpTo({center:[lo,la],zoom:Math.max(15,map.getZoom()),pitch:62,padding:unten(),...(kurs!=null?{bearing:kurs}:{})});return}
@@ -134,6 +164,9 @@ return{map,wald,daten,pfeile,haeuser,
  weg(){ich?.remove();ich=null},
  hell(w){satz('hell',w&&!w.lift&&!w.fl?[weg(w.kurve,{})]:w?[weg(w.ll,{})]:[])},
  spur(P,jetzt){if(!jetzt&&Date.now()-spurT<4000)return;spurT=Date.now();const F=[];let Q=[];P.forEach((p,i)=>{if(i&&p.t-P[i-1].t>90000){if(Q.length>1)F.push(weg(Q,{}));Q=[]}Q.push([p.la,p.lo])});if(Q.length>1)F.push(weg(Q,{}));satz('spur',F)},
- neu(){if(neuT)return;neuT=setTimeout(()=>{neuT=0;map.refreshTiles('winter');for(const[k,t]of wald.B)if(t.leer)wald.loesche(k,t);baeumeBald()},5000)},
+ // nur die Kacheln neu zeichnen, in deren Bereich gerade ein Bild fertig wurde
+ neu(u){const b=u&&bloecke.find(b=>b.u===u),m=/fein\/(\d+)\/(\d+)/.exec(u||'');if(b)frisch.push([b.x,b.y,b.w,b.h,GZ,10]);else if(m)frisch.push([+m[1],+m[2],2,2,16,15]);else alles=true;
+  if(neuT)return;neuT=setTimeout(function los(){if(map.isMoving()&&!alles){neuT=setTimeout(los,700);return}neuT=0;const F=frisch,al=alles;frisch=[];alles=false;if(al)map.refreshTiles('winter');else{const K=new Map();for(const[x,y,w,h,z0,ab]of F)for(let z=ab;z<=16;z++){const f=2**(z-z0);for(let Y=Math.floor(y*f);Y<(y+h)*f;Y++)for(let X=Math.floor(x*f);X<(x+w)*f;X++)K.set(z+'/'+X+'/'+Y,{z,x:X,y:Y})}map.refreshTiles('winter',[...K.values()])}
+   for(const t of wald.B.values())if(t.leer)t.alt=true;baeumeBald()},A.vorab&&!u?300:3000)},
  an(j){aus=!j;if(j){map.resize();baeume()}}}
 };

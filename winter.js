@@ -5,11 +5,10 @@ const ss=(a,b,x)=>{x=(x-a)/(b-a);x=x<0?0:x>1?1:x;return x*x*(3-2*x)},kl=(x,a,b)=
 const zufall=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const hash=(x,y,k)=>{let h=Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Math.imul(k,2147483647);h=Math.imul(h^h>>>13,1274126177);h=Math.imul(h^h>>>16,2246822519);return((h^h>>>13)>>>0)/4294967296};
 // Weichzeichner: dreimal Kasten, entspricht einer Glocke
-function weich(A,W,H,sg){const r0=Math.max(1,Math.round(Math.sqrt(sg*sg*4+1)/2-.5));let a=Float32Array.from(A),b=new Float32Array(a.length);
- for(let p=0;p<3;p++){const r=r0,n=2*r+1;
-  for(let y=0;y<H;y++){let s=0;const o=y*W;for(let i=-r;i<=r;i++)s+=a[o+kl(i,0,W-1)];for(let x=0;x<W;x++){b[o+x]=s/n;s+=a[o+Math.min(W-1,x+r+1)]-a[o+Math.max(0,x-r)]}}
-  for(let x=0;x<W;x++){let s=0;for(let i=-r;i<=r;i++)s+=b[kl(i,0,H-1)*W+x];for(let y=0;y<H;y++){a[y*W+x]=s/n;s+=b[Math.min(H-1,y+r+1)*W+x]-b[Math.max(0,y-r)*W+x]}}}
- return a}
+function weich(A,W,H,sg){const r=Math.max(1,Math.round(Math.sqrt(sg*sg*4+1)/2-.5)),n=1/(2*r+1);let a=Float32Array.from(A),b=new Float32Array(a.length);const S=new Float64Array(W);
+ for(let p=0;p<3;p++){for(let y=0;y<H;y++){const o=y*W,e=o+W-1;let s=a[o]*r;for(let i=0;i<=r;i++)s+=a[Math.min(e,o+i)];for(let x=0;x<W;x++){b[o+x]=s*n;const v=o+x+r+1,u=o+x-r;s+=a[v>e?e:v]-a[u<o?o:u]}}
+  S.fill(0);for(let i=-r;i<=r;i++){const o=kl(i,0,H-1)*W;for(let x=0;x<W;x++)S[x]+=b[o+x]}
+  for(let y=0;y<H;y++){const o=y*W,v=Math.min(H-1,y+r+1)*W,u=Math.max(0,y-r)*W;for(let x=0;x<W;x++){a[o+x]=S[x]*n;S[x]+=b[v+x]-b[u+x]}}}return a}
 // ---------- Kachelabruf mit Zwischenspeicher ----------
 const da=new Map();let geladen=0;
 async function kachel(url){if(da.has(url)){const p=da.get(url);da.delete(url);da.set(url,p);return p}
@@ -36,10 +35,10 @@ async function block(z,X,Y,W,H,schwelle,baum){const n=W*H,R=new Float32Array(n),
  E=weich(E,hw,hh,.8);const la=Math.atan(Math.sinh(Math.PI*(1-2*(Y+H/2)/256/2**z))),cell=40075016.7*Math.cos(la)/256/2**hz;
  const Lw=weich(L,W,H,1.2),Lm=weich(L,W,H,z>=16?7:z===15?4:2.5),ab=new Float32Array(n);{const g=weich(L,W,H,2);for(let i=0;i<n;i++)ab[i]=Math.abs(L[i]-g[i])}const sd=weich(ab,W,H,3);
  const gx=new Float32Array(n),gy=new Float32Array(n),alt=new Float32Array(n),sh=new Float32Array(n),schnee=new Float32Array(n),wald=new Float32Array(n),eis=new Float32Array(n);
- const li=(nx,ny,nz,az,el)=>{const a=az*Math.PI/180,e=el*Math.PI/180;return Math.max(0,nx*Math.sin(a)*Math.cos(e)-ny*Math.cos(a)*Math.cos(e)+nz*Math.sin(e))},flach=.75*Math.sin(38*Math.PI/180)+.25*Math.sin(55*Math.PI/180);
+ const G0=Math.PI/180,lv=(az,el)=>[Math.sin(az*G0)*Math.cos(el*G0),-Math.cos(az*G0)*Math.cos(el*G0),Math.sin(el*G0)],[l0,l1,l2]=lv(305,38),[m0,m1,m2]=lv(250,55),flach=.75*Math.sin(38*Math.PI/180)+.25*Math.sin(55*Math.PI/180);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,fx=(X+x+.5)/k-hx-.5,fy=(Y+y+.5)/k-hy-.5,a=fx|0,b=fy|0,u=fx-a,v=fy-b,o=b*hw+a,q=(m)=>(E[m]*(1-u)+E[m+1]*u)*(1-v)+(E[m+hw]*(1-u)+E[m+hw+1]*u)*v;
   const dx=(q(o+1)-q(o-1))/(2*cell),dy=(b>0&&b<hh-2?(q(o+hw)-q(o-hw)):0)/(2*cell),nz=1/Math.sqrt(dx*dx+dy*dy+1);gx[i]=dx;gy[i]=dy;alt[i]=q(o);
-  const s=(.75*li(-dx*nz,-dy*nz,nz,305,38)+.25*li(-dx*nz,-dy*nz,nz,250,55))/flach;sh[i]=kl(s,.35,1.45);
+  const s=(.75*Math.max(0,(-dx*l0-dy*l1+l2)*nz)+.25*Math.max(0,(-dx*m0-dy*m1+m2)*nz))/flach;sh[i]=kl(s,.35,1.45);
   const steil=Math.hypot(dx,dy);let sc=ss(schwelle-12,schwelle+12,.55*Lw[i]+.45*Lm[i]);
   const hoch=ss(1900,2120,alt[i]);if(hoch>0)sc=sc*(1-hoch)+Math.max(sc*.6,1-.8*ss(.72,1.25,steil))*hoch; // ueber der Baumgrenze: Fels nur im Steilen
   const gruen=ss(-10,2,G[i]-R[i]);if(leer[i])sc=1;else if(hoch<1&&sc<1)sc=Math.max(sc,(1-gruen)*.55*(1-hoch));
@@ -75,7 +74,9 @@ onmessage=async e=>{const a=e.data;try{
  const kiste=await caches.open(a.kiste),da0=new Set((await kiste.keys()).map(r=>r.url)),voll=u=>new URL(u,a.basis).href,rein=(u,b)=>kiste.put(voll(u),new Response(b,{headers:{'Content-Type':'image/jpeg'}}));
  let t=a.schwelle;if(!t){t=await schwelle(a.gz,a.probe);postMessage({art:'schwelle',t})}
  let n=0;const melde=(u,b)=>postMessage({art:'fertig',u,b,n:++n,geladen});
+ if(a.vorab&&!da0.has(voll(a.vorab.u))){const v=a.vorab,b=await block(v.z,v.x,v.y,v.w,v.h,t,false),B=await bild(b,0,0,v.w,v.h,.8);await rein(v.u,B);postMessage({art:'vorab',u:v.u,b:B})}
  for(const g of a.grund){if(da0.has(voll(g.u))){melde(g.u);continue}const r=24,b=await block(a.gz,g.x*256-r,g.y*256-r,g.w*256+2*r,g.h*256+2*r,t,false),B=await bild(b,r,r,g.w*256,g.h*256,.8);await rein(g.u,B);melde(g.u,B)}
- for(const f of a.fein){const U=[];for(let j=0;j<2;j++)for(let i=0;i<2;i++)U.push([`${a.ordner}/fein/${f[0]+i}/${f[1]+j}.jpg`,i,j]);if(U.every(q=>da0.has(voll(q[0])))){melde(U[0][0]);continue}
-  const r=26,b=await block(16,f[0]*256-r,f[1]*256-r,512+2*r,512+2*r,t,true);for(const[u,i,j]of U)await rein(u,await bild(b,2*r+i*512,2*r+j*512,512,512,.72));melde(U[0][0])}
+ const holen=f=>{if(f)for(let y=-1;y<3;y++)for(let x=-1;x<3;x++)kachel(LUFT(16,f[0]+x,f[1]+y)).catch(()=>{})};
+ for(let nr=0;nr<a.fein.length;nr++){const f=a.fein[nr];const U=[];for(let j=0;j<2;j++)for(let i=0;i<2;i++)U.push([`${a.ordner}/fein/${f[0]+i}/${f[1]+j}.jpg`,i,j]);if(U.every(q=>da0.has(voll(q[0])))){melde(U[0][0]);continue}
+  const r=26;holen(a.fein[nr+1]);const b=await block(16,f[0]*256-r,f[1]*256-r,512+2*r,512+2*r,t,true);for(const[u,i,j]of U)await rein(u,await bild(b,2*r+i*512,2*r+j*512,512,512,.72));melde(U[0][0])}
  postMessage({art:'ende',geladen})}catch(x){postMessage({art:'fehler',text:String(x?.name||'')+' '+String(x?.message||x)})}};
