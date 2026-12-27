@@ -1,9 +1,10 @@
 name: Liftstatus abfragen
-# Tagsueber alle 15 Minuten in der Wintersaison (Zeiten in UTC: in Oesterreich 6:11 bis 16:56, im Sommerhalbjahr eine Stunde spaeter).
+# GitHub startet Zeitplaene unzuverlaessig. Deshalb macht jeder geplante Lauf bis zu 22 Abfragen im Abstand von 15 Minuten,
+# von 5 bis 16 Uhr UTC (Oesterreich im Winter 6 bis 17 Uhr); weitere Starts warten und loesen ihn danach ab.
 # Von Hand gestartet kann ein Lauf auch mehrere Runden im Abstand von 15 Minuten machen; er endet spaetestens um 16 Uhr UTC.
 on:
   schedule:
-    - cron: '11,26,41,56 5-15 * 1-5,10-12 *'
+    - cron: '17 1-15 * 1-5,10-12 *'
   workflow_dispatch:
     inputs:
       runden: {description: 'Anzahl der Abfragen im Abstand von 15 Minuten (1 bis 22)', default: '1'}
@@ -17,11 +18,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Abfragen und Ergebnis in eigenen Zweig legen (nur der letzte Stand)
-        env: {RUNDEN: "${{ inputs.runden || '1' }}"}
+        env: {RUNDEN: "${{ inputs.runden || (github.event_name == 'schedule' && '22') || '1' }}"}
         run: |
           [[ "$RUNDEN" =~ ^[0-9]+$ ]] || RUNDEN=1
           (( RUNDEN > 22 )) && RUNDEN=22
           gut=0
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            (( 10#$(date -u +%H) >= 16 )) && exit 0
+            jetzt=$(date -u +%s); los=$(date -u -d '05:05' +%s)
+            (( los > jetzt )) && sleep $(( los - jetzt ))
+            RUNDEN=$(( (330*60 - SECONDS) / 900 )); (( RUNDEN < 1 )) && RUNDEN=1
+          fi
           for (( i=1; i<=RUNDEN; i++ )); do
             anfang=$SECONDS
             rm -rf /tmp/neu /tmp/stand /tmp/idx; mkdir -p /tmp/neu
