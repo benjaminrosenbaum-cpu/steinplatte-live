@@ -13,8 +13,11 @@ const AK=arbeiter(12),AB=arbeiter(6);
 // Licht zur Uhrzeit: Richtung zur Sonne (x nach Osten, y nach Sueden, z nach oben), Kraft der Schattierung, Farbe der Baeume
 const richtung=w=>{if(!w||w.el<-.05)return[-.819*Math.cos(.62),-.574*Math.cos(.62),Math.sin(.62)];const e=Math.max(.5,w.el);return[Math.sin(w.az)*Math.cos(e),-Math.cos(w.az)*Math.cos(e),Math.sin(e)]};
 const licht={v:[0,0,1],k:1,fa:[1,1,1]},setzLicht=w=>{const v=richtung(w),k=w?1-.45*w.kb:1,neu=v[0]*licht.v[0]+v[1]*licht.v[1]+v[2]*licht.v[2]<.993||Math.abs(k-licht.k)>.12;if(neu){licht.v=v;licht.k=k;AK.w.postMessage({art:'licht',v,k})}return neu};setzLicht(A.licht());
+// Welcher Datenstand steckt in welchem Kartenstueck? Kommt ein Luftbild erst danach an, wird das Stueck neu gezeichnet
+const stempel=new Map(),neues=[];let gen=0,ganzG=0;
+const veraltet=(z,x,y)=>{const s=stempel.get(z+'/'+x+'/'+y);if(!s)return false;if(s.g<ganzG||s.l&&Date.now()-s.t>8000)return true;for(const n of neues){if(n.g<=s.g||z<n.ab)continue;const f=2**(z-n.z);if(x<(n.x+n.w)*f&&x+1>n.x*f&&y<(n.y+n.h)*f&&y+1>n.y*f)return true}return false};
 const teil=u=>u.split('://')[1].split('?')[0].split('/').map(Number);
-maplibregl.addProtocol('winter',async(p,ab)=>{const[z,x,y]=teil(p.url);return{data:(await AK.frag({art:'kachel',z,x,y},ab?.signal)).b}});
+maplibregl.addProtocol('winter',async(p,ab)=>{const[z,x,y]=teil(p.url);const a=await AK.frag({art:'kachel',z,x,y},ab?.signal);stempel.set(z+'/'+x+'/'+y,{g:a.g,l:a.l,t:Date.now()});return{data:a.b}});
 maplibregl.addProtocol('hoehe',async p=>{const b=await A.hoehenBild(...teil(p.url));return{data:await b.arrayBuffer()}});
 // ---------- Karte ----------
 const mp=(m,min=0)=>['interpolate',['exponential',2],['zoom'],10,min+m/(MPX/2/2**10),22,m/(MPX/2/2**22)],leer={type:'FeatureCollection',features:[]};
@@ -132,11 +135,11 @@ async function seile(){const n=++seilN,me=65536/(40075016.7*COS),F=[];try{for(co
    for(let i=0;i<w.ll.length;i++){const a=w.ll[i],b=w.ll[i+1];const k=b?Math.max(1,Math.round(Math.hypot(w.m[i+1][0]-w.m[i][0],w.m[i+1][1]-w.m[i][1])/130)):1;for(let j=0;j<k;j++)T.push(b?[a[0]+(b[0]-a[0])*j/k,a[1]+(b[1]-a[1])*j/k]:a)}
    let vor=null;for(let i=0;i<T.length;i++){const p=T[i],m=maplibregl.MercatorCoordinate.fromLngLat([p[1],p[0]]),x=m.x*65536-SX,y=m.y*65536-SY,h=await A.hoeheAn(p[0],p[1]),o=/band/i.test(w.art||'')?1:schlepp?5:i&&i<T.length-1?13:7,u=h*UE*me,z=(h+o)*UE*me;F.push(x,y,u,x,y,z,.33,.37,.42,1.5);if(vor)F.push(...vor,x,y,z,...f,2.6);vor=[x,y,z]}}
   if(n===seilN){seil.setz(new Float32Array(F));map.triggerRepaint()}}catch{setTimeout(()=>{if(n===seilN)seile()},20000)}}
-map.addLayer(wald,'namen');map.addLayer(seil,'namen');const WMAX=1000;let sucht=false,nochmal=false;
+map.addLayer(wald,'namen');map.addLayer(seil,'namen');const WMAX=1000;let baumSoll=0;let sucht=false,nochmal=false;
 async function baeume(){if(sucht){nochmal=true;return}if(aus)return;sucht=true;try{const c=maplibregl.MercatorCoordinate.fromLngLat(map.getCenter()),cx=c.x*32768,cy=c.y*32768,k15=2**(15-GZ),W=[];
   // einmal das ganze Gebiet mit etwas Rand bepflanzen, das Naechste zuerst; danach bleibt alles stehen
   for(let y=Math.floor(Y0*k15)-2;y<(Y0+GH)*k15+2;y++)for(let x=Math.floor(X0*k15)-2;x<(X0+GW)*k15+2;x++)W.push([Math.hypot(x+.5-cx,y+.5-cy),x,y]);
-  W.sort((p,q)=>p[0]-q[0]);const soll=W.slice(0,WMAX),S=new Set(soll.map(w=>w[1]+'/'+w[2]));
+  W.sort((p,q)=>p[0]-q[0]);const soll=W.slice(0,WMAX);baumSoll=soll.length;const S=new Set(soll.map(w=>w[1]+'/'+w[2]));
   const fehlt=soll.filter(([,x,y])=>{const t=wald.B.get(x+'/'+y);return!t||t.alt});
   for(let i=0;i<fehlt.length&&!aus;i+=6){const F=await Promise.all(fehlt.slice(i,i+6).map(async([,x,y])=>[x+'/'+y,(await AB.frag({art:'baum',x,y}).catch(()=>null))?.t]));if(aus)break;
    for(const[k,t]of F)if(t){const t0=wald.B.get(k);if(t0){t.seit=t0.seit??0;wald.loesche(k,t0)}wald.B.set(k,t)}if(!map.isMoving())map.triggerRepaint();await warte(0);if(nochmal)break}
@@ -145,17 +148,23 @@ async function baeume(){if(sucht){nochmal=true;return}if(aus)return;sucht=true;t
 // Eigene Kamerafahrt: easeTo von MapLibre fuehrt mit Gelaende die Hoehe der Kamera nicht nach
 let fahrtN=0;function fahr(z,ms,weich=t=>t*(2-t)){const n=++fahrtN,c=map.getCenter(),a={x:c.lng,y:c.lat,z:map.getZoom(),p:map.getPitch(),b:map.getBearing()},[x,y]=z.center||[a.x,a.y],db=z.bearing==null?0:((z.bearing-a.b)%360+540)%360-180,t0=performance.now();
  const s=()=>{if(n!==fahrtN||aus)return;const k=ms?Math.min(1,(performance.now()-t0)/ms):1,q=weich(k);map.jumpTo({center:[a.x+(x-a.x)*q,a.y+(y-a.y)*q],zoom:a.z+((z.zoom??a.z)-a.z)*q,pitch:a.p+((z.pitch??a.p)-a.p)*q,bearing:a.b+db*q,padding:unten()});if(k<1)requestAnimationFrame(s)};s()}
+// Laufende Kontrolle: veraltete, luecken- oder fehlerhafte Kartenstuecke von selbst nachzeichnen, bis alles steht
+let pT=0,pZ=0,blockG=0,baumT=0;const pruefBald=ms=>{const z=Date.now()+ms;if(pT&&pZ<=z)return;clearTimeout(pT);pZ=z;pT=setTimeout(pruefen,ms)};
+function pruefen(){pT=0;if(aus||document.hidden||map.isMoving()){pruefBald(aus||document.hidden?4000:500);return}let offen=false;
+ try{for(const q of['hoehe','winter']){const V=map.style.tileManagers[q]._inViewTiles,L=[];for(const id of V.getAllIds()){const t=V.getTileById(id),{z,x,y}=t.tileID.canonical;if(t.state==='loading'||t.state==='reloading'||t.state==='expired'){offen=true;continue}if(t.state==='errored'||q==='winter'&&veraltet(z,x,y))L.push({z,x,y})}if(L.length){offen=true;map.refreshTiles(q,L)}}}catch{}
+ let neuB=false;for(const t of wald.B.values())if(t.leer&&!t.alt&&(t.g||0)<blockG){t.alt=true;neuB=true}if(neuB||!sucht&&wald.B.size<baumSoll&&Date.now()-baumT>8000){baumT=Date.now();baeumeBald()}
+ pruefBald(offen?1500:4000)}
 let bT=0;const baeumeBald=()=>{if(!bT)bT=setTimeout(()=>{bT=0;baeume()},250)};
-let frisch=[],alles=false,aus=false,hand=0,frei=false,ich=null,neuT=0,spurT=0;
+let aus=false,hand=0,frei=false,ich=null,spurT=0;
 // Ausserhalb der Pisten sanft zurueckholen: nie direkt aus dem Kartenereignis heraus, sonst ruft es sich endlos selbst auf
 let klemmT=0;const klemmen=()=>{klemmT=0;if(aus)return;if(map.isMoving()||hand>Date.now()){klemmT=setTimeout(klemmen,250);return}const g=start.grenze,c=map.getCenter(),x=Math.max(g[0],Math.min(g[2],c.lng)),y=Math.max(g[1],Math.min(g[3],c.lat));if(Math.hypot(x-c.lng,y-c.lat)>4e-4)fahr({center:[x,y]},350)};
-map.on('moveend',()=>{baeumeBald();
+map.on('moveend',()=>{baeumeBald();pruefBald(200);
  // reicht das Ausduennen der Baeume nicht, wird das Bild etwas groeber gerechnet
  if(wald.max<=22500&&wald.dt>26&&map.getPixelRatio()>1.5&&Date.now()>hand){wald.dt=16;setTimeout(()=>{if(!map.isMoving())map.setPixelRatio(1.5)},300)}if(!klemmT)klemmT=setTimeout(klemmen,250)});
 for(const e of['mousedown','touchstart','wheel'])map.getCanvas().addEventListener(e,()=>{fahrtN++;hand=Date.now()+(e==='wheel'?800:1e9)},{passive:true});
 for(const e of['mouseup','touchend','touchcancel'])addEventListener(e,()=>{if(hand>Date.now()+5000)hand=Date.now()+900},{passive:true});
 map.on('dragstart',e=>{if(e.originalEvent)A.gezogen()});map.on('rotatestart',e=>{if(e.originalEvent)frei=true});
-map.on('click',e=>{const q=e.point,hu=map.queryRenderedFeatures([[q.x-12,q.y-4],[q.x+12,q.y+30]],{layers:['huette','hnamen']})[0];if(hu){A.huette(hu.properties.h);return}const f=map.queryRenderedFeatures([[q.x-9,q.y-9],[q.x+9,q.y+9]],{layers:['piste','route','flaeche','lift']})[0];if(!f)return;const d=document.createElement('div');d.textContent=A.text(A.wege()[f.properties.i]);d.style.cssText='white-space:pre-line;color:#12313f;font-size:15px;line-height:1.35';new maplibregl.Popup({closeButton:false,maxWidth:'260px'}).setLngLat(e.lngLat).setDOMContent(d).addTo(map)});
+map.on('click',e=>{const q=e.point,hu=map.queryRenderedFeatures([[q.x-12,q.y-4],[q.x+12,q.y+30]],{layers:['huette','hnamen']})[0];if(hu){A.huette(hu.properties.h);return}const f=map.queryRenderedFeatures([[q.x-9,q.y-9],[q.x+9,q.y+9]],{layers:['piste','route','flaeche','lift']})[0];if(!f){A.karteZu();return}A.karte(A.wege()[f.properties.i])});
 const unten=()=>({top:60,bottom:A.panel(),left:0,right:0});map.setPadding(unten());
 await 0;daten();const hl=await A.haeuserDa();if(hl)haeuser(hl);baeume();
 const neuPflanzen=()=>{for(const t of wald.B.values())t.alt=true;baeumeBald()};let wegeAlt=A.wege();
@@ -170,9 +179,10 @@ const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),mi=(a,b,t)=>a+(b-a)*t,m
 function stimmung(w){const g=w?w.el*180/Math.PI:90,kb=w?.kb||0;let i=0;while(i<STUFEN.length-2&&g>STUFEN[i+1][0])i++;const a=STUFEN[i],b=STUFEN[i+1],t=Math.max(0,Math.min(1,(g-a[0])/(b[0]-a[0]))),f=n=>hx(mf(a[n],b[n],t)),tag=Math.max(0,Math.min(1,(g+9)/14)),grau=hx(mf('#1a2333','#b3c0cb',tag)),wo=(n,k)=>hx(mf(f(n),grau,kb*k)),P=(l,p,v)=>map.setPaintProperty(l,p,v);
  P('winter','raster-brightness-max',mi(a[1],b[1],t)*(1-.05*kb));P('winter','raster-saturation',-.25*(1-tag)-.12*kb);P('stimmung','background-color',f(2));P('stimmung','background-opacity',mi(a[3],b[3],t)*(g>-3?1-.75*kb:1));
  map.setSky({'sky-color':wo(4,.85),'horizon-color':wo(5,.8),'fog-color':wo(6,.7),'sky-horizon-blend':.7,'horizon-fog-blend':.6,'fog-ground-blend':.75});P('wand','fill-extrusion-color',f(8));P('dach','fill-extrusion-color',f(9));
- map.setLight({anchor:'map',position:[1.4,w&&g>0?(w.az*180/Math.PI+360)%360:305,40],intensity:.4});licht.fa=a[7].map((v,n)=>mi(v,b[7][n],t));if(setzLicht(w)){alles=true;map.refreshTiles('winter');alles=false}map.triggerRepaint()}
+ map.setLight({anchor:'map',position:[1.4,w&&g>0?(w.az*180/Math.PI+360)%360:305,40],intensity:.4});licht.fa=a[7].map((v,n)=>mi(v,b[7][n],t));if(setzLicht(w)){ganzG=++gen;AK.w.postMessage({art:'neu',g:gen});pruefBald(60)}map.triggerRepaint()}
 stimmung(A.licht());
-return{map,wald,pfeile,stimmung,schilder:daten,
+return{map,wald,pfeile,stimmung,
+ stand(){const o={da:0,alt:0,fehler:0,laedt:0,leereBaeume:0,baeume:wald.B.size+'/'+baumSoll};for(const q of['hoehe','winter']){const V=map.style.tileManagers[q]._inViewTiles;for(const id of V.getAllIds()){const t=V.getTileById(id),c=t.tileID.canonical;o.da++;if(t.state==='errored')o.fehler++;else if(t.state!=='loaded')o.laedt++;else if(q==='winter'&&veraltet(c.z,c.x,c.y))o.alt++}}for(const t of wald.B.values())if(t.leer)o.leereBaeume++;return o},schilder:daten,
  sonne(o,url,live){const d=!!o;if(d){map.moveLayer('sonne',live?'stimmung':'pfeile');wald.staerke=live?Math.min(1,live*2):1}if(d)map.getSource('sonne').updateImage({url,coordinates:[[o.b[1],o.b[2]],[o.b[3],o.b[2]],[o.b[3],o.b[0]],[o.b[1],o.b[0]]]});map.setLayoutProperty('sonne','visibility',d?'visible':'none');wald.schatten(o);map.triggerRepaint()},
  zeige(la,lo){frei=true;fahr({center:[lo,la],zoom:Math.max(15.2,map.getZoom()),pitch:Math.max(50,map.getPitch())},800)},
  daten(){daten();if(A.wege()!==wegeAlt){wegeAlt=A.wege();neuPflanzen()}},haeuser(l){haeuser(l);neuPflanzen()},
@@ -185,9 +195,7 @@ return{map,wald,pfeile,stimmung,schilder:daten,
  weg(){ich?.remove();ich=null},
  hell(w){satz('hell',w&&!w.lift&&!w.fl?[weg(w.kurve,{})]:w?[weg(w.ll,{})]:[])},
  spur(P,jetzt){if(!jetzt&&Date.now()-spurT<4000)return;spurT=Date.now();const F=[];let Q=[];P.forEach((p,i)=>{if(i&&p.t-P[i-1].t>90000){if(Q.length>1)F.push(weg(Q,{}));Q=[]}Q.push([p.la,p.lo])});if(Q.length>1)F.push(weg(Q,{}));satz('spur',F)},
- // nur die Kacheln neu zeichnen, in deren Bereich gerade ein Bild fertig wurde
- neu(u){for(const a of[AK,AB])a.w.postMessage({art:'neu',u});const b=u&&bloecke.find(b=>b.u===u),m=/fein\/(\d+)\/(\d+)/.exec(u||'');if(b)frisch.push([b.x,b.y,b.w,b.h,GZ,10]);else if(m)frisch.push([+m[1],+m[2],2,2,16,15]);else alles=true;
-  if(neuT)return;neuT=setTimeout(function los(){if(map.isMoving()&&!alles){neuT=setTimeout(los,700);return}neuT=0;const F=frisch,al=alles;frisch=[];alles=false;if(al)map.refreshTiles('winter');else{const K=new Map();for(const[x,y,w,h,z0,ab]of F)for(let z=ab;z<=16;z++){const f=2**(z-z0);for(let Y=Math.floor(y*f);Y<(y+h)*f;Y++)for(let X=Math.floor(x*f);X<(x+w)*f;X++)K.set(z+'/'+X+'/'+Y,{z,x:X,y:Y})}map.refreshTiles('winter',[...K.values()])}
-   for(const t of wald.B.values())if(t.leer)t.alt=true;baeumeBald()},A.vorab&&!u?300:3000)},
- an(j){aus=!j;if(j){map.resize();baeume()}}}
+ // merken, wo gerade ein Bild fertig wurde; gezeichnet wird in pruefen()
+ neu(u){gen++;for(const a of[AK,AB])a.w.postMessage({art:'neu',u,g:gen});const b=u&&bloecke.find(b=>b.u===u),m=/fein\/(\d+)\/(\d+)/.exec(u||'');if(b){neues.push({x:b.x,y:b.y,w:b.w,h:b.h,z:GZ,ab:0,g:gen});blockG=gen}else if(m)neues.push({x:+m[1],y:+m[2],w:2,h:2,z:16,ab:15,g:gen});else ganzG=blockG=gen;pruefBald(m?2500:A.vorab&&!u?300:900)},
+ an(j){aus=!j;if(j){map.resize();baeume();pruefBald(300)}}}
 };

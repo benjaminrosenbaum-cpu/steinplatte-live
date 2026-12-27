@@ -4,7 +4,7 @@ const leinwand=(w,h)=>new OffscreenCanvas(w,h),adr=u=>new URL(u,BASIS).href;
 const fragen=u=>new Promise(ja=>{const i=++naechste;offen.set(i,ja);postMessage({art:'bild',i,u})});
 async function ausKiste(u){try{if(kiste){const a=await kiste.match(adr(u),{ignoreVary:true,ignoreSearch:true});return a?await a.blob():null}}catch{}return fragen(u)}
 async function hoehenBild(z,x,y){const k=adr(`hoehe/${z}/${x}/${y}.png`);try{const a=await hKiste?.match(k);if(a)return await a.blob()}catch{}
- const a=await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`);if(!a.ok)throw Error('hoehe');const b=await a.blob();try{await hKiste?.put(k,new Response(b,{headers:{'Content-Type':'image/png'}}))}catch{}return b}
+ let b;for(let v=0;;v++)try{const a=await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`,{signal:AbortSignal.timeout?.(12000)});if(!a.ok)throw Error('hoehe');b=await a.blob();break}catch(e){if(v>1)throw e;await new Promise(o=>setTimeout(o,700*(v+1)))}try{await hKiste?.put(k,new Response(b,{headers:{'Content-Type':'image/png'}}))}catch{}return b}
 const hM=new Map();function feldZ(z,x,y){const k=z+'/'+x+'/'+y;if(hM.has(k)){const p=hM.get(k);hM.delete(k);hM.set(k,p);return p}
  const p=(async()=>{const b=await hoehenBild(z,x,y);let i;try{i=await createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})}catch{i=await createImageBitmap(b)}const c=leinwand(256,256),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(i,0,0);i.close();const d=g.getImageData(0,0,256,256).data,H=new Float32Array(65536);for(let j=0;j<65536;j++)H[j]=d[j*4]*256+d[j*4+1]+d[j*4+2]/256-32768;return H})();
  hM.set(k,p);p.catch(()=>hM.delete(k));while(hM.size>40)hM.delete(hM.keys().next().value);return p}
@@ -33,10 +33,10 @@ async function winter(z,x,y,roh){const c=leinwand(512,512),g=c.getContext('2d'),
  g.putImageData(I,0,0);return roh?c:c.transferToImageBitmap()}
 const WF=[58,84,68];
 // Licht und Schatten an den Haengen (Licht aus Richtung der Sonne, nachts vom Mond im Nordwesten) aus den Hoehen, an Kachelgrenzen nahtlos: 129 x 129 Werte, 1 = eben
-let LICHT=[-.819*Math.cos(.62),-.574*Math.cos(.62),Math.sin(.62)],LK=1;
+let GEN=0,luecke=false;let LICHT=[-.819*Math.cos(.62),-.574*Math.cos(.62),Math.sin(.62)],LK=1;
 async function relief(z,x,y,G){const S=new Float32Array(16641).fill(1),zh=Math.min(z,DZ),f=2**(zh-z),n=128,mp=40075016.7*COS/2**zh/256,d=Math.max(1.2,256*f/n*.8,22/mp),K=new Map(),
   a0=Math.floor((x*f*256-d-1)/256),a1=Math.floor(((x+1)*f*256+d+1)/256),b0=Math.floor((y*f*256-d-1)/256),b1=Math.floor(((y+1)*f*256+d+1)/256);
- for(let b=b0;b<=b1;b++)for(let a=a0;a<=a1;a++)try{K.set(a+'/'+b,await feldZ(zh,a,b))}catch{return S}
+ for(let b=b0;b<=b1;b++)for(let a=a0;a<=a1;a++)try{K.set(a+'/'+b,await feldZ(zh,a,b))}catch{luecke=true;return S}
  const wB=a1-a0+1,L=[...K.values()],p=(i,j)=>L[((j>>8)-b0)*wB+(i>>8)-a0][(j&255)*256+(i&255)],h=(X,Y)=>{X-=.5;Y-=.5;const i=Math.floor(X),j=Math.floor(Y),u=X-i,v=Y-j;return(p(i,j)*(1-u)+p(i+1,j)*u)*(1-v)+(p(i,j+1)*(1-u)+p(i+1,j+1)*u)*v},q=1.7/(2*d*mp);
  for(let j=0,o=0;j<=n;j++)for(let i=0;i<=n;i++,o++){const X=(x+i/n)*f*256,Y=(y+j/n)*f*256,dx=(h(X+d,Y)-h(X-d,Y))*q,dy=(h(X,Y+d)-h(X,Y-d))*q,s=G?(G[0][o]=dx,G[1][o]=dy,1):Math.max(0,(-dx*LICHT[0]-dy*LICHT[1]+LICHT[2])/Math.sqrt(dx*dx+dy*dy+1))/LICHT[2];S[o]=1+LK*(s<1?.42*s**.85-.42:Math.min(.22,(s-1)*.38))}return S}
 const lichtAn=(S,u,v)=>{const X=Math.min(127.999,u*128),Y=Math.min(127.999,v*128),a=X|0,b=Y|0,p=X-a,q=Y-b,i=b*129+a;return(S[i]*(1-p)+S[i+1]*p)*(1-q)+(S[i+129]*(1-p)+S[i+130]*p)*q};
@@ -74,12 +74,12 @@ const N=88;async function pflanzen(x,y){const ort=adr(`baum/${x}/${y}`);let pz;
  return{x:x*2,y:y*2,h:hm,n:P.length,d:F,leer}}
 // ---------- Auftraege der Reihe nach, abgebrochene werden uebersprungen ----------
 const auftrag=[];let laeuft=false;
-async function los(){if(laeuft)return;laeuft=true;while(auftrag.length){const a=auftrag.shift();try{if(a.art==='kachel'){const b=await winter(a.z,a.x,a.y);postMessage({i:a.i,b},[b])}else if(a.art==='sonne'||a.art==='zeiten'){postMessage({i:a.i,r:await(a.art==='sonne'?sonne(a):sonnenzeiten(a))})}else{const t=await pflanzen(a.x,a.y);postMessage({i:a.i,t},[t.d.buffer])}}catch(e){postMessage({i:a.i,f:String(e)})}}laeuft=false}
+async function los(){if(laeuft)return;laeuft=true;while(auftrag.length){const a=auftrag.shift();try{if(a.art==='kachel'){const g=GEN;luecke=false;const b=await winter(a.z,a.x,a.y);postMessage({i:a.i,b,g,l:luecke},[b])}else if(a.art==='sonne'||a.art==='zeiten'){postMessage({i:a.i,r:await(a.art==='sonne'?sonne(a):sonnenzeiten(a))})}else{const g=GEN,t=await pflanzen(a.x,a.y);t.g=g;postMessage({i:a.i,t},[t.d.buffer])}}catch(e){postMessage({i:a.i,f:String(e)})}}laeuft=false}
 let bereit;onmessage=async({data:d})=>{if(d.art==='start'){bereit=(async()=>{({GZ,X0,Y0,GW,GH,ORD,ST,COS,DZ,VOLL,UE,BASIS,bloecke}=d);A={ausKiste,feldZ,hoeheIn,vorab:d.vorab};try{if(d.kiste)kiste=await caches.open(d.kiste)}catch{}try{hKiste=await caches.open('hoehe-v1')}catch{}})();return}
  if(d.art==='sperr'){SPERR=d.l;return}if(d.art==='bild'){offen.get(d.i)?.(d.b);offen.delete(d.i);return}
  if(d.art==='weg'){const k=auftrag.findIndex(a=>a.i===d.i);if(k>=0)auftrag.splice(k,1);return}
  if(d.art==='licht'){LICHT=d.v;LK=d.k;landM.clear();return}
- if(d.art==='neu'){if(d.u)bm.delete(d.u);return}
+ if(d.art==='neu'){GEN=d.g;if(d.u)bm.delete(d.u);return}
  await bereit;auftrag.push(d);los()};
 // ---------- Sonne und Schatten: vom Gelaende verdeckte Sonne, gerechnet aus den Hoehen ----------
 let SF=null;
