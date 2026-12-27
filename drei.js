@@ -74,13 +74,13 @@ function daten(){const W=A.wege();if(!W.length)return;sperren();const S=[],da=[]
   else if(w.nr){const i=erste.get(w);if(i!=null){S.push(punkt(w.ll[i],{a:'nr1',i:nrBild(String(w.nr),w.farbe)}));zwei.push([w.nr,...w.m[i]])}}
  for(const w of W)if(!w.lift&&w.nr&&!erste.has(w)){const i=w.m.length>>1,p=w.m[i];if(zwei.some(x=>x[0]===w.nr&&Math.hypot(x[1]-p[0],x[2]-p[1])<600))continue;zwei.push([w.nr,...p]);S.push(punkt(w.ll[i],{a:'nr2',i:nrBild(String(w.nr),w.farbe)}))}
  A.huetten().forEach((h,i)=>{S.push(punkt([h.la,h.lo],{a:'huette',i:huetteBild(),h:i}));S.push(punkt([h.la,h.lo],{a:'hname',i:nameBild(h.n),h:i}))});
- satz('schilder',S);pfeile();seile()}
+ satz('schilder',S);pfeile();seile();if(hutZahl>=0&&A.huetten().length!==hutZahl)almhaeuser()}
 const pfeile=()=>satz('pfeile',A.wege().flatMap(w=>w.pfeile||[]).map(k=>weg(k,{})));
 let hausL=[];
 // Pisten, Lifttrassen und Haeuser, auf denen keine Baeume stehen duerfen, in Kacheleinheiten der Stufe 15
 function sperren(){const F=[],z=(L1,b)=>{const p=new Float64Array(L1.length*2),k=[1e9,1e9,-1e9,-1e9];L1.forEach((q,i)=>{const m=maplibregl.MercatorCoordinate.fromLngLat([q[1],q[0]]),x=p[2*i]=m.x*32768,y=p[2*i+1]=m.y*32768;k[0]=Math.min(k[0],x);k[1]=Math.min(k[1],y);k[2]=Math.max(k[2],x);k[3]=Math.max(k[3],y)});F.push({p,b,k})};
  for(const w of A.wege())if(w.lift)z(w.ll,14);else{if(w.fl)z(w.kurve,0);z(w.kurve,w.route?22:42)}for(const h of hausL)z(h.p.map(p=>[p[0]/1e5,p[1]/1e5]),9);AB.w.postMessage({art:'sperr',l:F})}
-function haeuser(l){hausL=l;sperren();satz('haus',l.filter(g=>g.p.length>3).map(g=>({type:'Feature',properties:{h:g.h||5.5},geometry:{type:'Polygon',coordinates:[g.p.map(p=>[p[1]/1e5,p[0]/1e5])]}})))}
+function haeuser(l){hausL=l;sperren();almhaeuser()}
 // ---------- Baeume: stehen dort, wo das Winterbild Wald zeigt ----------
 const wald={id:'baeume',type:'custom',renderingMode:'3d',B:new Map(),max:90000,schatten(o){this.neuS=o||null;if(!o)this.so=null},laden(o){const gl=this.gl;this.neuS=null;const a=gl.getParameter(gl.UNPACK_ALIGNMENT),p=gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL),f=gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL);this.ST??=gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.ST);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,o.w,o.h,0,gl.RED,gl.UNSIGNED_BYTE,o.N);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT,a);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,p);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,f);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);const k=2**(o.z-16)*256;this.so=[k/o.w,k/o.h,o.x0/o.w,o.y0/o.h,k]},loesche(k,t){if(t.v){this.gl.deleteVertexArray(t.v);this.gl.deleteBuffer(t.b)}this.B.delete(k)},
@@ -135,7 +135,73 @@ async function seile(){const n=++seilN,me=65536/(40075016.7*COS),F=[];try{for(co
    for(let i=0;i<w.ll.length;i++){const a=w.ll[i],b=w.ll[i+1];const k=b?Math.max(1,Math.round(Math.hypot(w.m[i+1][0]-w.m[i][0],w.m[i+1][1]-w.m[i][1])/130)):1;for(let j=0;j<k;j++)T.push(b?[a[0]+(b[0]-a[0])*j/k,a[1]+(b[1]-a[1])*j/k]:a)}
    let vor=null;for(let i=0;i<T.length;i++){const p=T[i],m=maplibregl.MercatorCoordinate.fromLngLat([p[1],p[0]]),x=m.x*65536-SX,y=m.y*65536-SY,h=await A.hoeheAn(p[0],p[1]),o=/band/i.test(w.art||'')?1:schlepp?5:i&&i<T.length-1?13:7,u=h*UE*me,z=(h+o)*UE*me;F.push(x,y,u,x,y,z,.33,.37,.42,1.5);if(vor)F.push(...vor,x,y,z,...f,2.6);vor=[x,y,z]}}
   if(n===seilN){seil.setz(new Float32Array(F));map.triggerRepaint()}}catch{setTimeout(()=>{if(n===seilN)seile()},20000)}}
-map.addLayer(wald,'namen');map.addLayer(seil,'namen');const WMAX=1000;let baumSoll=0;let sucht=false,nochmal=false;
+// ---------- Haeuser im oesterreichischen Stil: Satteldach mit Schnee, Holzgeschoss auf hellem Sockel, Balkon, Fensterlaeden ----------
+// Ein Musterhaus aus wenigen Flaechen; Bretter, Fenster, Laeden und Blumen malt der Fragmentshader, jedes Haus bekommt eigene Masse und Farben
+const muster=(()=>{const V=[],f=(P,n,u,m)=>{for(const i of[0,1,2,0,2,3])V.push(...P[i],...n,...u[i],m)}; // Ecke: ax,ay (halbe Breite/Laenge), bx,by,bz (Meter), cH,cR (Wand-/Firsthoehe)
+ const wand=(a,b,n,m,h0,h1,z0,o)=>f([[...a,n[0]*o,n[1]*o,z0,h0,0],[...b,n[0]*o,n[1]*o,z0,h0,0],[...b,n[0]*o,n[1]*o,0,h1,0],[...a,n[0]*o,n[1]*o,0,h1,0]],n,[[-1,0],[1,0],[1,1],[-1,1]],m);
+ for(const[a,b,n,q]of[[[-1,1],[1,1],[0,1,0],0],[[1,-1],[-1,-1],[0,-1,0],0],[[1,1],[1,-1],[1,0,0],.25],[[-1,-1],[-1,1],[-1,0,0],.25]]){wand(a,b,n,0+q,0,.46,-5,0);wand(a,b,n,1+q,.46,1,0,.18)}
+ for(const s of[1,-1])f([[-s,s,0,s*.18,0,1,0],[s,s,0,s*.18,0,1,0],[0,s,0,s*.18,0,1,1],[0,s,0,s*.18,0,1,1]],[0,s,0],[[-1,1],[1,1],[0,2],[0,2]],1); // Giebel
+ const R=.46,L=Math.hypot(1,R); // Dach: zwei Platten mit Ueberstand, oben Schnee
+ for(const s of[1,-1]){const e=(y,d)=>[s,y,s*1.15,y*1.3,-.53+d,1,0],g=(y,d)=>[0,y,0,y*1.3,d,1,1],n=[s*R/L,0,1/L];
+  f([e(-1,.62),e(1,.62),g(1,.62),g(-1,.62)],n,[[-1,0],[1,0],[1,1],[-1,1]],2);f([e(-1,0),e(1,0),g(1,0),g(-1,0)],[-n[0],0,-n[2]],[[-1,0],[1,0],[1,1],[-1,1]],3);
+  f([e(-1,0),e(1,0),e(1,.62),e(-1,.62)],[s,0,0],[[-1,0],[1,0],[1,1],[-1,1]],4);for(const y of[1,-1])f([e(y,0),g(y,0),g(y,.62),e(y,.62)],[0,y,0],[[-1,0],[1,0],[1,1],[-1,1]],4)}
+ const kiste=(ax,ay,x0,x1,y0,y1,z0,z1,cH,cR,m,oben)=>{const p=(x,y,z)=>[ax,ay,x,y,z,cH,cR],u=[[-1,0],[1,0],[1,1],[-1,1]];f([p(x0,y1,z0),p(x1,y1,z0),p(x1,y1,z1),p(x0,y1,z1)],[0,1,0],u,m);f([p(x1,y0,z0),p(x0,y0,z0),p(x0,y0,z1),p(x1,y0,z1)],[0,-1,0],u,m);f([p(x1,y1,z0),p(x1,y0,z0),p(x1,y0,z1),p(x1,y1,z1)],[1,0,0],u,m);f([p(x0,y0,z0),p(x0,y1,z0),p(x0,y1,z1),p(x0,y0,z1)],[-1,0,0],u,m);f([p(x0,y0,z1),p(x1,y0,z1),p(x1,y1,z1),p(x0,y1,z1)],[0,0,1],u,oben)};
+ // Balkon ueber die ganze Talseite
+ const b=(x,y,z)=>[x,1,x*.05,y,z,.46,0],u=[[-1,0],[1,0],[1,1],[-1,1]];f([b(-1,1.35,-.18),b(1,1.35,-.18),b(1,1.35,1),b(-1,1.35,1)],[0,1,0],u,5);f([b(-1,.1,0),b(1,.1,0),b(1,1.35,0),b(-1,1.35,0)],[0,0,1],u,3);f([b(-1,.1,-.18),b(1,.1,-.18),b(1,1.35,-.18),b(-1,1.35,-.18)],[0,0,-1],u,3);for(const s of[1,-1])f([b(s,.1,-.18),b(s,1.35,-.18),b(s,1.35,1),b(s,.1,1)],[s,0,0],u,5);
+ kiste(.42,-.35,-.45,.45,-.45,.45,-1.6,1.3,1,.6,6,2); // Schornstein mit Schneehaube
+ const nf=V.length/13;kiste(1,1,2,2.14,2,2.14,0,10,0,0,7,7);f([[1,1,2.14,2.07,7,0,0],[1,1,5.3,2.07,7,0,0],[1,1,5.3,2.07,9.8,0,0],[1,1,2.14,2.07,9.8,0,0]],[0,1,0],u,8);return{d:new Float32Array(V),n:V.length/13,ohne:nf}})();
+const huetten={id:'huetten3d',type:'custom',renderingMode:'3d',C:[],
+ onAdd(m,gl){this.gl=gl;const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x},P=this.P=gl.createProgram();
+  gl.attachShader(P,sh(gl.VERTEX_SHADER,`#version 300 es
+in vec2 a;in vec3 b;in vec2 c;in vec3 n;in vec2 u;in float m;in vec3 o;in vec4 k;in vec2 s;uniform mat4 M;uniform float me,he,gs;uniform vec4 li;out vec2 t;out vec3 w;flat out float mm,sd;out float l;out float hh;
+void main(){float R=k.x*.46;vec3 p=vec3(a*k.xy+b.xy,b.z+c.x*k.z+c.y*R);p.z*=gs;vec2 d=vec2(sin(k.w),cos(k.w));vec3 q=vec3(p.x*d.y+p.y*d.x,-p.x*d.x+p.y*d.y,p.z),N=vec3(n.x*d.y+n.y*d.x,-n.x*d.x+n.y*d.y,n.z);
+q*=me;gl_Position=M*vec4(o+q,1.);vec4 z=M*vec4(o+q+vec3(0.,0.,he*me),1.);if(z.w>0.&&gl_Position.w>0.)gl_Position.z=min(gl_Position.z,z.z/z.w*gl_Position.w);
+float br=abs(n.x)>.5?k.y:k.x;t=vec2(u.x*br,p.z);w=vec3(br,k.z,u.y);mm=m;sd=s.x;hh=s.y;l=mix(.78,.58+.5*max(0.,dot(N,li.xyz)),.45+.55*li.w)+.06*N.z;}`));
+  gl.attachShader(P,sh(gl.FRAGMENT_SHADER,`#version 300 es
+precision highp float;in vec2 t;in vec3 w;flat in float mm,sd;in float l;in float hh;uniform vec3 fa;uniform float na;out vec4 o;
+float h1(float x){return fract(sin(x*91.7+sd*37.1)*4375.5);}
+void main(){int m=int(mm+.01);float px=max(fwidth(t.x),fwidth(t.y)),fein=1.-smoothstep(.12,.5,px);vec3 holz=mix(vec3(.30,.17,.09),mix(vec3(.45,.27,.14),vec3(.36,.29,.23),step(.66,h1(3.))),h1(1.)),c=holz;float an=0.;
+if(m==0||m==1){float H=w.y,un=m==0?0.:H*.46;if(m==0){c=mix(vec3(.93,.91,.86),vec3(.90,.84,.72),step(.6,h1(2.)));float st=step(t.y,.7);if(hh>.5||h1(5.)>.75)st=step(t.y,H*.3);vec2 q=vec2(t.x/.7+floor(t.y/.38)*.5,t.y/.38);vec3 stein=vec3(.56,.54,.51)*(.82+.36*h1(floor(q.x)+floor(q.y)*13.));vec2 fq=fract(q);stein=mix(stein,vec3(.72,.70,.66),(1.-step(.08,fq.x)*step(.12,fq.y))*fein);c=mix(c,stein,st);}
+ else{float r=t.y/.26;c*=1.-.35*fein*smoothstep(.75,1.,fract(r))+.14*(h1(floor(r))-.5);if(t.y>H)c*=.93;}
+ float z=t.y-un,hz=H*(m==0?.46:.54),rh=min(1.35,hz*.52),n=max(1.,floor((w.x*2.-.8)/2.7)),b=(w.x*2.-.6)/n,x=t.x+w.x-.3,i=floor(x/b),fx=(fract(x/b)-.5)*b,mz=hz*.55;bool gb=t.y>H;if(gb){n=1.;i=9.;fx=t.x;mz=hz+.75;rh=.95;}
+ bool ja=gb?w.x>3.2:(i>=0.&&i<n);bool tuer=m==0&&!gb&&i==floor(n*.5)&&mm<.2;float hb=tuer?.55:.52,zz=z-mz;if(tuer){zz=z-1.05;rh=2.1;}
+ if(ja){float ax=abs(fx),az=abs(zz);vec3 laden=h1(7.)<.45?vec3(.13,.33,.20):h1(7.)<.8?vec3(.60,.12,.10):vec3(.33,.19,.10);
+  if(az<rh*.5+.02&&ax>hb+.1&&ax<hb+.62&&!tuer&&!gb)c=laden*(1.-.22*fein*step(.6,fract(zz/.17)));
+  if(ax<hb+.1&&az<rh*.5+.1)c=tuer?holz*.7:vec3(.95,.94,.90);
+  if(ax<hb&&az<rh*.5){if(tuer)c=laden*.8+.06;else{c=mix(vec3(.20,.27,.34),vec3(.42,.55,.66),clamp(zz/rh+.5+fx*.3,0.,1.));an=step(.35,h1(i*3.+float(m)*17.+t.y*0.+float(gb)*5.));if(ax<.045||abs(zz-rh*.12)<.045)c=mix(c,vec3(.95,.94,.9),fein);}}
+  if(m==1&&!gb&&zz<-rh*.5-.02&&zz>-rh*.5-.36&&ax<hb+.05){float q=h1(floor(fx*7.)+floor(zz*8.)*31.+i*5.);c=q<.45?vec3(.80,.12,.14):q<.6?vec3(.95,.55,.62):vec3(.16,.36,.16);an=0.;}}
+ c*=mix(1.,.72,smoothstep(w.y*.78,w.y,t.y)*step(t.y,w.y)*step(.2,fract(mm)));}
+else if(m==2){c=vec3(.95,.97,1.);}
+else if(m==3)c=holz*.62;
+else if(m==4)c=w.z<.42?holz*.8:vec3(.93,.96,1.);
+else if(m==5){float e=w.z;c=holz*1.12;c*=1.-.45*fein*step(.62,fract(t.x/.32))*step(e,.78)*step(.1,e);if(e>.62&&e<.96){float q=h1(floor(t.x*4.)+floor(e*9.)*17.);if(fract(t.x/2.4+.1)<.8)c=q<.42?vec3(.82,.10,.14):q<.58?vec3(.96,.60,.66):vec3(.15,.37,.16);}}
+else if(m==6)c=vec3(.80,.77,.72);
+else if(m==7)c=vec3(.88);
+else c=abs(w.z-.5)<.167?vec3(.97):vec3(.83,.10,.14);
+c*=l;c*=fa;if(an>.5&&na>.02)c=mix(c,vec3(1.,.74,.32),min(1.,na*1.6));o=vec4(c,1.);}`));
+  gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(P));this.u=Object.fromEntries(['M','me','he','gs','li','fa','na'].map(n=>[n,gl.getUniformLocation(P,n)]));this.q=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.q);gl.bufferData(gl.ARRAY_BUFFER,muster.d,gl.STATIC_DRAW);if(this.neu)this.setz(this.neu)},
+ // L: [x,y,z, halbe Breite, halbe Laenge, Wandhoehe, Winkel, Zufall, Huette]
+ setz(L){this.neu=L;const gl=this.gl;if(!gl)return;for(const c of this.C){gl.deleteVertexArray(c.v);gl.deleteBuffer(c.b)}this.C=[];const T=new Map();for(const e of L){const k=Math.floor(e[0]/3)+'/'+Math.floor(e[1]/3)+'/'+e[8];if(!T.has(k))T.set(k,[]);T.get(k).push(e)}
+  for(const E of T.values()){const v=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(v);const at=(n,z,s,o,d)=>{const l=gl.getAttribLocation(this.P,n);if(l<0)return;gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,z,gl.FLOAT,false,s,o);gl.vertexAttribDivisor(l,d)};
+   gl.bindBuffer(gl.ARRAY_BUFFER,this.q);at('a',2,52,0,0);at('b',3,52,8,0);at('c',2,52,20,0);at('n',3,52,28,0);at('u',2,52,40,0);at('m',1,52,48,0);
+   gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(E.flat()),gl.STATIC_DRAW);at('o',3,36,0,1);at('k',4,36,12,1);at('s',2,36,28,1);
+   this.C.push({v,b,n:E.length,h:E[0][8],x:E.reduce((s,e)=>s+e[0],0)/E.length,y:E.reduce((s,e)=>s+e[1],0)/E.length,z:E[0][2]})}gl.bindVertexArray(null)},
+ render(gl,a){const zo=map.getZoom();if(!this.C.length||zo<12.6)return;const V=a.defaultProjectionData.mainMatrix,E=1/65536,M=this.M??=new Float32Array(16);for(let i=0;i<4;i++){M[i]=V[i]*E;M[4+i]=V[4+i]*E;M[8+i]=V[8+i]*E;M[12+i]=V[i]*SX*E+V[4+i]*SY*E+V[12+i]}
+  gl.useProgram(this.P);gl.uniformMatrix4fv(this.u.M,false,M);gl.uniform1f(this.u.me,65536/(40075016.7*COS));gl.uniform1f(this.u.he,Math.max(16,Math.min(60,5*2**(15-zo))));gl.uniform1f(this.u.gs,Math.min(1,(zo-12.6)/.5+.05));gl.uniform4f(this.u.li,...licht.v,licht.k);gl.uniform3f(this.u.fa,...licht.fa);gl.uniform1f(this.u.na,Math.max(0,.93-licht.fa[0])*1.6);
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.disable(gl.STENCIL_TEST);
+  for(const c of this.C){const w=M[3]*c.x+M[7]*c.y+M[11]*c.z+M[15],x=M[0]*c.x+M[4]*c.y+M[8]*c.z+M[12],y=M[1]*c.x+M[5]*c.y+M[9]*c.z+M[13],r=5*Math.hypot(M[0],M[4])+Math.abs(w)*.1,r2=5*Math.hypot(M[1],M[5])+Math.abs(w)*.1,rw=5*Math.hypot(M[3],M[7]);if(w<-rw||Math.abs(x)>w+rw+r||Math.abs(y)>w+rw+r2)continue;gl.bindVertexArray(c.v);gl.drawArraysInstanced(gl.TRIANGLES,0,c.h?muster.n:muster.ohne,c.n)}gl.bindVertexArray(null)}};
+// Kleinstes Rechteck um den Grundriss: Mitte, halbe Seiten, Winkel, Fuellgrad
+function rechteck(P){let best=null,fl=0;for(let i=0,j=P.length-1;i<P.length;j=i++)fl+=P[j][0]*P[i][1]-P[i][0]*P[j][1];fl=Math.abs(fl)/2;for(let i=0,j=P.length-1;i<P.length;j=i++){const w=Math.atan2(P[i][1]-P[j][1],P[i][0]-P[j][0]),c=Math.cos(w),s=Math.sin(w);let a=1e9,b=-1e9,d=1e9,e=-1e9;for(const p of P){const u=p[0]*c+p[1]*s,v=-p[0]*s+p[1]*c;a=Math.min(a,u);b=Math.max(b,u);d=Math.min(d,v);e=Math.max(e,v)}const F=(b-a)*(e-d);if(!best||F<best.F){const u=(a+b)/2,v=(d+e)/2;best={F,x:u*c-v*s,y:u*s+v*c,p:(b-a)/2,q:(e-d)/2,w}}}best.voll=fl/(best.F||1);return best}
+let hausN=0,hutZahl=-1;async function almhaeuser(){const n=++hausN,me=65536/(40075016.7*COS),L=[],rest=[],Hu=A.huetten().map(h=>{const m=maplibregl.MercatorCoordinate.fromLngLat([h.lo,h.la]);return{x:(m.x*65536-SX)/me,y:(m.y*65536-SY)/me,la:h.la,lo:h.lo,d:45,i:-1}});hutZahl=Hu.length;const K=[];
+ for(const g of hausL){if(g.p.length<4)continue;const P=g.p.map(p=>{const m=maplibregl.MercatorCoordinate.fromLngLat([p[1]/1e5,p[0]/1e5]);return[(m.x*65536-SX)/me,(m.y*65536-SY)/me]}),r=rechteck(P),kl=Math.min(r.p,r.q),gr=Math.max(r.p,r.q);if(r.voll<.55||kl<1.4||kl>11||gr>24||gr/kl>3.6||g.h>16){rest.push(g);continue}const i=K.push({...r,h:g.h})-1;for(const h of Hu){const d=Math.max(0,Math.hypot(h.x-r.x,h.y-r.y)-kl);if(d<h.d){h.d=d;h.i=i}}}
+ for(const h of Hu)if(h.i<0)K.push({x:h.x,y:h.y,p:5,q:6.5,w:.4,h:0,f:1});else K[h.i].f=1;
+ satz('haus',rest.map(g=>({type:'Feature',properties:{h:g.p.length&&Math.max(...g.p.map(p=>p[0]))-Math.min(...g.p.map(p=>p[0]))<5?Math.min(g.h||2.4,3):g.h||5.5},geometry:{type:'Polygon',coordinates:[g.p.map(p=>[p[1]/1e5,p[0]/1e5])]}})));
+ const grad=(x,y)=>{const m=new maplibregl.MercatorCoordinate((x*me+SX)/65536,(y*me+SY)/65536).toLngLat();return A.hoeheAn(m.lat,m.lng)};K.sort((a,b)=>Math.floor(a.x/600)-Math.floor(b.x/600)||a.y-b.y);
+ try{for(let i=0;i<K.length;i+=40){const T=await Promise.all(K.slice(i,i+40).map(async k=>{const[h,o,w,s,no]=await Promise.all([grad(k.x,k.y),grad(k.x+12,k.y),grad(k.x-12,k.y),grad(k.x,k.y+12),grad(k.x,k.y-12)]);let tx=w-o,ty=no-s; // Giebel und Balkon schauen ins Tal
+   let hb=k.p,hl=k.q,a=-k.w;const c=Math.cos(k.w),si=Math.sin(k.w),u=tx*c+ty*si,v=-tx*si+ty*c; // Talrichtung im Grundriss
+   const quer=k.p>k.q*1.5?true:k.q>k.p*1.5?false:Math.abs(u)>Math.abs(v);let R=quer?[c,si]:[-si,c];if(quer){hb=k.q;hl=k.p}if(R[0]*tx+R[1]*ty<0)R=[-R[0],-R[1]];const g=1.18,z=Math.abs(Math.sin(k.x*12.9898+k.y*78.233)*43758.5453)%1;hb=Math.max(2.6,hb*g);hl=Math.max(3,hl*g);
+   const H=k.h>3?Math.min(12,k.h*.8):hb<3.4?3.6:hb<6?5.2:6.6;return[k.x*me,k.y*me,h*UE*me,hb,hl,H*1.1,Math.atan2(R[0],R[1]),z,k.f?1:0]}));L.push(...T);if(n!==hausN)return}huetten.setz(L);map.triggerRepaint()}catch{setTimeout(()=>{if(n===hausN)almhaeuser()},15000)}}
+map.addLayer(wald,'namen');map.addLayer(huetten,'namen');map.addLayer(seil,'namen');const WMAX=1000;let baumSoll=0;let sucht=false,nochmal=false;
 async function baeume(){if(sucht){nochmal=true;return}if(aus)return;sucht=true;try{const c=maplibregl.MercatorCoordinate.fromLngLat(map.getCenter()),cx=c.x*32768,cy=c.y*32768,k15=2**(15-GZ),W=[];
   // einmal das ganze Gebiet mit etwas Rand bepflanzen, das Naechste zuerst; danach bleibt alles stehen
   for(let y=Math.floor(Y0*k15)-2;y<(Y0+GH)*k15+2;y++)for(let x=Math.floor(X0*k15)-2;x<(X0+GW)*k15+2;x++)W.push([Math.hypot(x+.5-cx,y+.5-cy),x,y]);
