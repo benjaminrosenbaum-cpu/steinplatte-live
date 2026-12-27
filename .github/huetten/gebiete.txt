@@ -57,7 +57,7 @@ Werfenweng|Salzburg|47.44,13.22,47.50,13.32
 Obertauern|Salzburg|47.21,13.50,47.29,13.62
 Großeck-Speiereck|Salzburg|47.10,13.58,47.17,13.69
 Katschberg-Aineck|Salzburg/Kärnten|47.03,13.57,47.10,13.68
-Fanningberg|Salzburg|47.15,13.66,47.215,13.76
+Fanningberg|Salzburg|47.135,13.625,47.195,13.725
 Dachstein West|Salzburg/Oberösterreich|47.52,13.38,47.64,13.58
 Weißsee Gletscherwelt|Salzburg|47.11,12.59,47.17,12.66
 Postalm|Salzburg|47.62,13.37,47.68,13.47
