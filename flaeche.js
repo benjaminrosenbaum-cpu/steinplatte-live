@@ -13,26 +13,26 @@ async function hoehe(X,Y,g){const n=2**DZ,x=Math.floor(X*n),y=Math.floor(Y*n),H=
 const bm=new Map(),bild=(u,max)=>{if(bm.has(u)){const p=bm.get(u);bm.delete(u);bm.set(u,p);return p}
  const p=A.ausKiste(u).then(b=>b?createImageBitmap(b):null).catch(()=>null);bm.set(u,p);p.then(b=>{if(!b)bm.delete(u)});
  while(bm.size>max){bm.delete(bm.keys().next().value)}return p};
-const feinU=(x,y)=>ST?`bild/fein/${x}/${y}.webp`:`${ORD}/fein/${x}/${y}.jpg`;
+const feinU=(x,y)=>ST?`bild/foto/${x}/${y}.webp`:`${ORD}/foto/${x}/${y}.jpg`;
 async function winter(z,x,y,roh){const c=leinwand(512,512),g=c.getContext('2d'),f=2**(GZ-z),S=512/f;g.imageSmoothingQuality='high';
  let grob=false,grund=false;if(A.vorab){const v=await bild(A.vorab,VOLL);if(v){g.drawImage(v,(X0-x*f)*S,(Y0-y*f)*S,GW*S,GH*S);grund=true}}
  // weit herausgezoomt ist das Uebersichtsbild schon scharf genug, die vielen Einzelbilder braucht es dann nicht
  const reicht=grund&&z+1<=GZ-(GZ>12?2:1);if(!reicht)for(const b of bloecke){const x0=(b.x-x*f)*S,y0=(b.y-y*f)*S;if(x0>=512||y0>=512||x0+b.w*S<=0||y0+b.h*S<=0)continue;const i=await bild(b.u,VOLL);if(i)g.drawImage(i,x0,y0,b.w*S+.6,b.h*S+.6);else grob=true}
- if(z>=15){const n=2**(16-z),s=512/n;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=feinU(x*n+i,y*n+j),b=await A.ausKiste(u);if(b)try{const m=await createImageBitmap(b);g.drawImage(m,i*s,j*s,s,s);m.close()}catch{}}}
+ const echt=new Uint8Array(4);if(z>=15){const n=2**(16-z),s=512/n;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=feinU(x*n+i,y*n+j),b=await A.ausKiste(u);if(b)try{const m=await createImageBitmap(b);g.drawImage(m,i*s,j*s,s,s);m.close();if(n===1)echt.fill(1);else echt[j*2+i]=1}catch{}}}
  const q=2**(16-z)/512,k16=2**(16-GZ),L0=X0*k16,O0=Y0*k16,R0=(X0+GW)*k16,U0=(Y0+GH)*k16,rand=Math.min(1.5,(R0-L0)*.14),x6=x*2**(16-z),y6=y*2**(16-z),br=2**(16-z);
  const leck=grob&&!grund;if(leck)luecke=true;const innen=!leck&&x6-L0>=rand&&y6-O0>=rand&&R0-x6-br>=rand&&U0-y6-br>=rand;c.grob=grob;if(roh&&innen)return c;
  const I=g.getImageData(0,0,512,512),D=I.data;
  // Wald im Bild in der Farbe der stehenden Baeume malen, damit nah und fern gleich aussehen; einzelne Kronen und Luecken als Struktur
  const KR=Math.min(52,1/(2.2*q));
  if(!roh)for(let o=0;o<D.length;o+=4){if(!D[o+3])continue;const R=D[o],G=D[o+1],B=D[o+2],l=.299*R+.587*G+.114*B,w=Math.min(1,Math.max(0,(G-B+5)/7))*Math.min(1,Math.max(0,(190-l)/34))*.94;
-  if(w>0){const i=o>>2,X=x6+(i&511)*q,Y=y6+(i>>9)*q,h=Math.max(.8,Math.min(1.5,1+(l-80)/200))*(.68+.64*rausch(X*KR,Y*KR));D[o]=R+(WF[0]*h-R)*w;D[o+1]=G+(WF[1]*h-G)*w;D[o+2]=B+(WF[2]*h-B)*w}}
+  if(w>0){const i=o>>2,X=x6+(i&511)*q,Y=y6+(i>>9)*q,ph=echt[(i>>17)*2+((i&511)>>8)];if(ph){const m=w*.18;D[o]=R+(WF[0]*l/72-R)*m;D[o+1]=G+(WF[1]*l/72-G)*m;D[o+2]=B+(WF[2]*l/72-B)*m;continue}const h=Math.max(.7,Math.min(1.5,1+(l-80)/170))*(.76+.48*rausch(X*KR,Y*KR));D[o]=R+(WF[0]*h-R)*w;D[o+1]=G+(WF[1]*h-G)*w;D[o+2]=B+(WF[2]*h-B)*w}}
  // Berge plastisch: Sonnenhaenge heller, Schattenhaenge dunkler und etwas blauer
- if(!roh){const S=await relief(z,x,y);for(let j=0,o=0;j<512;j++)for(let i=0;i<512;i++,o+=4){if(!D[o+3])continue;let s=lichtAn(S,(i+.5)/512,(j+.5)/512);if(z>14&&D[o]>150){const X=x6+i*q,Y=y6+j*q;s*=.955+.06*rausch(X*34+Y*9,Y*70)+.03*rausch(X*110,Y*110)}if(s<1){const t=1-s;D[o]*=1-t*1.12;D[o+1]*=1-t*.96;D[o+2]*=1-t*.72}else{D[o]*=s;D[o+1]*=s;D[o+2]*=s}}}
+ if(!roh){const S=await relief(z,x,y);for(let j=0,o=0;j<512;j++)for(let i=0;i<512;i++,o+=4){if(!D[o+3])continue;let s=lichtAn(S,(i+.5)/512,(j+.5)/512);if(z>14&&D[o]>150&&!echt[(j>>8)*2+(i>>8)]){const X=x6+i*q,Y=y6+j*q;s*=.955+.06*rausch(X*34+Y*9,Y*70)+.03*rausch(X*110,Y*110)}if(s<1){const t=1-s;D[o]*=1-t*1.12;D[o+1]*=1-t*.96;D[o+2]*=1-t*.72}else{D[o]*=s;D[o+1]*=s;D[o+2]*=s}}}
  // jenseits des Luftbilds geht die berechnete Landschaft weiter, der Uebergang ist weich und unregelmaessig
  if(!innen){const Q=await landschaft(z,x,y);for(let j=0,o=0;j<512;j++)for(let i=0;i<512;i++,o+=4){const X=x6+i*q,Y=y6+j*q,d=Math.min(X-L0,Y-O0,R0-X,U0-Y);let t=d<=0||!D[o+3]?0:1;if(t&&d<rand){t=Math.max(0,Math.min(1,d/rand*1.7-.7*rausch(X*2.6,Y*2.6)));t=t*t*(3-2*t)}
    if(t<1){const fx=Math.min(254.99,i/2),fy=Math.min(254.99,j/2),a=fx|0,b=fy|0,u=fx-a,v=fy-b,p=(b*256+a)*3;for(let e=0;e<3;e++){const m=(Q[p+e]*(1-u)+Q[p+3+e]*u)*(1-v)+(Q[p+768+e]*(1-u)+Q[p+771+e]*u)*v;D[o+e]=m+(D[o+e]-m)*t}D[o+3]=255}}}
  g.putImageData(I,0,0);return roh?c:c.transferToImageBitmap()}
-const WF=[58,84,68];
+const WF=[54,76,66];
 // Licht und Schatten an den Haengen (Licht aus Richtung der Sonne, nachts vom Mond im Nordwesten) aus den Hoehen, an Kachelgrenzen nahtlos: 129 x 129 Werte, 1 = eben
 let GEN=0,luecke=false;let LICHT=[-.819*Math.cos(.62),-.574*Math.cos(.62),Math.sin(.62)],LK=1;
 async function relief(z,x,y,G){const S=new Float32Array(16641).fill(1),zh=Math.min(z,DZ),f=2**(zh-z),n=128,mp=40075016.7*COS/2**zh/256,d=Math.max(1.2,256*f/n*.8,22/mp),K=new Map(),
@@ -57,7 +57,7 @@ const landM=new Map();async function landschaft(z,x,y){const k=z+'/'+x+'/'+y;if(
  if(da){landM.set(k,C);while(landM.size>40)landM.delete(landM.keys().next().value)}return C}
 // Eine Kachel der Stufe 15 (rund 800 m). Die Baeume sind gemischt, so reicht fuer die Ferne der vordere Teil der Liste
 // Fertig bepflanzte Kacheln liegen beim Gebiet im Handyspeicher. Die Pruefzahl aendert sich mit Pisten, Haeusern und Luftbild
-async function pruefzahl(x,y){let h=2166136261;const m=v=>{h=Math.imul(h^v,16777619)};m(4);m(UE*100);m(DZ);for(const{p,b,k}of SPERR){if(k[2]<x-.06||k[0]>x+1.06||k[3]<y-.06||k[1]>y+1.06)continue;m(b);for(let i=0;i<p.length;i++)m(Math.round((p[i]-(i&1?y:x))*4096))}
+async function pruefzahl(x,y){let h=2166136261;const m=v=>{h=Math.imul(h^v,16777619)};m(5);m(UE*100);m(DZ);for(const{p,b,k}of SPERR){if(k[2]<x-.06||k[0]>x+1.06||k[3]<y-.06||k[1]>y+1.06)continue;m(b);for(let i=0;i<p.length;i++)m(Math.round((p[i]-(i&1?y:x))*4096))}
  for(let i=0;i<4;i++)m(await kiste.match(adr(feinU(x*2+(i&1),y*2+(i>>1))),{ignoreVary:true,ignoreSearch:true})?7:3);return String(h>>>0)}
 const N=88;async function pflanzen(x,y){const ort=adr(`baum/${x}/${y}`);let pz;
  if(kiste)try{pz=await pruefzahl(x,y);const a=await kiste.match(ort);if(a&&a.headers.get('X-Pruef')===pz){const d=await a.arrayBuffer();return{x:x*2,y:y*2,h:+a.headers.get('X-Hoehe'),n:d.byteLength/12,d:new Uint8Array(d),leer:false}}}catch{}

@@ -321,6 +321,6 @@ return{map,wald,pfeile,stimmung,sx:[SX,SY],
  hell(w){satz('hell',w&&!w.lift&&!w.fl?[weg(w.kurve,{})]:w?[weg(w.ll,{})]:[])},
  spur(P,jetzt){if(!jetzt&&Date.now()-spurT<4000)return;spurT=Date.now();const F=[];let Q=[];P.forEach((p,i)=>{if(i&&p.t-P[i-1].t>90000){if(Q.length>1)F.push(weg(Q,{}));Q=[]}Q.push([p.la,p.lo])});if(Q.length>1)F.push(weg(Q,{}));satz('spur',F)},
  // merken, wo gerade ein Bild fertig wurde; gezeichnet wird in pruefen()
- neu(u){gen++;for(const a of[AK,AB])a.w.postMessage({art:'neu',u,g:gen});const b=u&&bloecke.find(b=>b.u===u),m=/fein\/(\d+)\/(\d+)/.exec(u||'');if(b){neues.push({x:b.x,y:b.y,w:b.w,h:b.h,z:GZ,ab:0,g:gen});blockG=gen}else if(m)neues.push({x:+m[1],y:+m[2],w:2,h:2,z:16,ab:15,g:gen});else ganzG=blockG=gen;pruefBald(m?2500:A.vorab&&!u?300:900)},
+ neu(u){gen++;for(const a of[AK,AB])a.w.postMessage({art:'neu',u,g:gen});const b=u&&bloecke.find(b=>b.u===u),m=/foto\/(\d+)\/(\d+)/.exec(u||'');if(b){neues.push({x:b.x,y:b.y,w:b.w,h:b.h,z:GZ,ab:0,g:gen});blockG=gen}else if(m)neues.push({x:+m[1],y:+m[2],w:2,h:2,z:16,ab:15,g:gen});else ganzG=blockG=gen;pruefBald(m?2500:A.vorab&&!u?300:900)},
  an(j){aus=!j;if(j){map.resize();baeume();pruefBald(300)}}}
 };
