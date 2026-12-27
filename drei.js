@@ -111,7 +111,7 @@ map.on('moveend',()=>{baeumeBald();if(hand>Date.now()+5000||map.isMoving())retur
 for(const e of['mousedown','touchstart','wheel'])map.getCanvas().addEventListener(e,()=>{fahrtN++;hand=Date.now()+(e==='wheel'?800:1e9)},{passive:true});
 for(const e of['mouseup','touchend','touchcancel'])addEventListener(e,()=>{if(hand>Date.now()+5000)hand=Date.now()+900},{passive:true});
 map.on('dragstart',e=>{if(e.originalEvent)A.gezogen()});map.on('rotatestart',e=>{if(e.originalEvent)frei=true});
-map.on('click',e=>{const q=e.point,f=map.queryRenderedFeatures([[q.x-9,q.y-9],[q.x+9,q.y+9]],{layers:['piste','route','flaeche','lift']})[0];if(!f)return;const d=document.createElement('div');d.textContent=A.text(A.wege()[f.properties.i]);d.style.cssText='color:#12313f;font-size:15px;line-height:1.35';new maplibregl.Popup({closeButton:false,maxWidth:'260px'}).setLngLat(e.lngLat).setDOMContent(d).addTo(map)});
+map.on('click',e=>{const q=e.point,f=map.queryRenderedFeatures([[q.x-9,q.y-9],[q.x+9,q.y+9]],{layers:['piste','route','flaeche','lift']})[0];if(!f)return;const d=document.createElement('div');d.textContent=A.text(A.wege()[f.properties.i]);d.style.cssText='white-space:pre-line;color:#12313f;font-size:15px;line-height:1.35';new maplibregl.Popup({closeButton:false,maxWidth:'260px'}).setLngLat(e.lngLat).setDOMContent(d).addTo(map)});
 const unten=()=>({top:60,bottom:A.panel(),left:0,right:0});map.setPadding(unten());
 daten();const hl=await A.haeuserDa();if(hl)haeuser(hl);baeume();
 return{map,wald,daten,pfeile,haeuser,
