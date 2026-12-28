@@ -1,13 +1,13 @@
 name: Liftstatus abfragen
-# GitHub startet Zeitplaene unzuverlaessig. Deshalb macht jeder geplante Lauf bis zu 22 Abfragen im Abstand von 15 Minuten,
+# GitHub startet Zeitplaene unzuverlaessig. Deshalb macht jeder geplante Lauf bis zu 11 Abfragen im Abstand von 30 Minuten,
 # von 5 bis 16 Uhr UTC (Oesterreich im Winter 6 bis 17 Uhr); weitere Starts warten und loesen ihn danach ab.
-# Von Hand gestartet kann ein Lauf auch mehrere Runden im Abstand von 15 Minuten machen; er endet spaetestens um 16 Uhr UTC.
+# Von Hand gestartet kann ein Lauf auch mehrere Runden im Abstand von 30 Minuten machen; er endet spaetestens um 16 Uhr UTC.
 on:
   schedule:
     - cron: '17 1-15 * 1-5,10-12 *'
   workflow_dispatch:
     inputs:
-      runden: {description: 'Anzahl der Abfragen im Abstand von 15 Minuten (1 bis 22)', default: '1'}
+      runden: {description: 'Anzahl der Abfragen im Abstand von 30 Minuten (1 bis 11)', default: '1'}
   push: {branches: [main], paths: ['werkzeug/**', '.github/workflows/liftstatus.yml']}
 permissions: {contents: write}
 concurrency: {group: liftstatus, cancel-in-progress: false}
@@ -18,16 +18,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Abfragen und Ergebnis in eigenen Zweig legen (nur der letzte Stand)
-        env: {RUNDEN: "${{ inputs.runden || (github.event_name == 'schedule' && '22') || '1' }}"}
+        env: {RUNDEN: "${{ inputs.runden || (github.event_name == 'schedule' && '11') || '1' }}"}
         run: |
           [[ "$RUNDEN" =~ ^[0-9]+$ ]] || RUNDEN=1
-          (( RUNDEN > 22 )) && RUNDEN=22
+          (( RUNDEN > 11 )) && RUNDEN=11
           gut=0
           if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
             (( 10#$(date -u +%H) >= 16 )) && exit 0
             jetzt=$(date -u +%s); los=$(date -u -d '05:05' +%s)
             (( los > jetzt )) && sleep $(( los - jetzt ))
-            RUNDEN=$(( (330*60 - SECONDS) / 900 )); (( RUNDEN < 1 )) && RUNDEN=1
+            RUNDEN=$(( (330*60 - SECONDS) / 1800 )); (( RUNDEN < 1 )) && RUNDEN=1
           fi
           for (( i=1; i<=RUNDEN; i++ )); do
             anfang=$SECONDS
@@ -41,6 +41,6 @@ jobs:
               git push -qf origin "$stand:refs/heads/liftstatus" && gut=1
             fi
             (( i == RUNDEN || 10#$(date -u +%H) >= 16 )) && break
-            pause=$(( 900 - (SECONDS - anfang) )); (( pause > 0 )) && sleep "$pause"
+            pause=$(( 1800 - (SECONDS - anfang) )); (( pause > 0 )) && sleep "$pause"
           done
           (( gut == 1 ))
