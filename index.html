@@ -796,7 +796,7 @@ body.hell,body.hell #map{background:#e3ecf4}
 <script>
 {
 const $=i=>document.getElementById(i);
-const SERVER=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+const SERVER=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter'];
 const LIFTE='gondola|cable_car|mixed_lift|chair_lift|drag_lift|t-bar|j-bar|platter|rope_tow|magic_carpet';
 const ART={novice:['#0a5fd1','Blaue Piste, sehr leicht'],easy:['#0a5fd1','Blaue Piste, leicht'],intermediate:['#cf1526','Rote Piste, mittel'],advanced:['#111','Schwarze Piste, schwer'],expert:['#111','Schwarze Piste, sehr schwer'],freeride:['#cf1526','Skiroute, nicht präpariert']};
 const LIFTC='#4a2f7a',GRAU='#5b6b73',BASIS='#12313f';
@@ -1557,7 +1557,7 @@ function zeigen(f,r){
  let c='#2a6f8f',s='–',t,u;
  if(!wege.length){t='Pistendaten fehlen';u='Einmal mit Internet öffnen, dann klappt es auch ohne Netz.'}
  else if(aktuell){const w=aktuell;c=w.farbe;s=w.lift?'Lift':w.nr||'Piste';t=w.titel;u=w.lift?'Du bist im Lift':[w.name,w.art].filter(Boolean).join(' · ');const g=steilHier(w,xy(f.la,f.lo));if(g!=null)u+=g<.06?' · hier flach':` · hier ${proz(g)} steil`}
- else if(r.nah&&r.nah.d>5000){t=ST?'Nicht an der Steinplatte':'Nicht im Skigebiet '+G.name;u=ortHinweis||`Rund ${Math.round(r.nah.d/1000)} km bis zur nächsten Piste`}
+ else if(r.nah&&r.nah.d>5000){t=ST?'Nicht an der Steinplatte':'Nicht im Skigebiet '+G.name;u=ortHinweis||`Rund ${Math.round(r.nah.d/1000)} km bis zur Piste. Gebiet oben wechseln`}
  else{t='Neben der Piste';u=r.nah?`${r.nah.w.titel} ist ${Math.round(r.nah.d/10)*10} m entfernt`:''}
  if(f.acc>60)u+=' (GPS gerade ungenau)';
  $('panel').style.setProperty('--c',c);s=nrText(s);$('schild').textContent=s;$('schild').className=s.length>5?'winzig':s.length>2?'klein':s.length>1?'mittel':'';
@@ -1855,14 +1855,15 @@ function ortPruefen(f,abstand,jetzt){if(!jetzt&&(f.acc>300||Date.now()-ortT<2000
  const inG=f.la>BOX[0]&&f.la<BOX[2]&&f.lo>BOX[1]&&f.lo<BOX[3];ortHinweis='';if(abstand!=null?abstand<1500:inG)return false;
  const g=gebietBei(f.la,f.lo);if(g===G)return false;
  if(g){if(!jetzt&&Date.now()-(mem.get('sp_hand')||0)<18e5){ortHinweis=`Du bist in ${g.name}. Zum Wechseln oben auf „Gebiet am Standort erkennen“ tippen.`;return false}return wechseln(g,true)}
- if(jetzt||!inG)umkreis(f,jetzt);return false}
-// kein bekanntes Gebiet: nachsehen, ob am Standort Pisten eingetragen sind, und daraus eine Karte machen
-async function umkreis(f,jetzt){if(ortSucht)return;const l=mem.get('sp_leer');if(!jetzt&&l&&Math.abs(l[0]-f.la)<.02&&Math.abs(l[1]-f.lo)<.03)return;ortSucht=true;const sag=t=>{if(jetzt){$('gstand').hidden=false;$('gstand').textContent=t}};let ok=false;
+ if(jetzt)umkreis(f);return false}
+// kein bekanntes Gebiet: nachsehen, ob am Standort Pisten eingetragen sind, und daraus eine Karte machen.
+// Datenschutz: schickt den Standort an den Kartenserver, deshalb NUR nach Antippen von „Gebiet am Standort erkennen“, nie von selbst
+async function umkreis(f){if(ortSucht)return;ortSucht=true;const sag=t=>{$('gstand').hidden=false;$('gstand').textContent=t};let ok=false;
  try{const E=await overpass(`[out:json][timeout:20];way["piste:type"="downhill"](around:3000,${f.la.toFixed(4)},${f.lo.toFixed(4)});out ids 5;nwr["landuse"="winter_sports"]["name"](around:3000,${f.la.toFixed(4)},${f.lo.toFixed(4)});out tags 1;`,25000);ok=true;
   const p=E.filter(e=>!e.tags),n=E.find(e=>e.tags?.name)?.tags.name;if(p.length){ortSucht=false;wechseln(rundum(n||'Skigebiet am Standort',f.la,f.lo,'Am Standort erkannt'),true);return}}catch{}
- ortSucht=false;if(ok){mem.set('sp_leer',[f.la,f.lo]);sag('An deinem Standort ist im Umkreis von 3 km keine Skipiste eingetragen. Wähle das Gebiet aus der Liste.')}else sag('Der Kartenserver antwortet gerade nicht. Versuche es gleich noch einmal oder wähle aus der Liste.')}
+ ortSucht=false;if(ok)sag('An deinem Standort ist im Umkreis von 3 km keine Skipiste eingetragen. Wähle das Gebiet aus der Liste.');else sag('Der Kartenserver antwortet gerade nicht. Versuche es gleich noch einmal oder wähle aus der Liste.')}
 function ortHolen(jetzt){if(!navigator.geolocation||!isSecureContext)return;const s=$('gstand');if(jetzt){s.hidden=false;s.textContent='Standort wird gesucht …'}
- const holen=(genau,dann)=>navigator.geolocation.getCurrentPosition?.(p=>{mem.set('sp_ort',1);const f={la:p.coords.latitude,lo:p.coords.longitude,acc:p.coords.accuracy};if(!ortPruefen(f,null,jetzt)&&jetzt){const g=gebietBei(f.la,f.lo);if(g===G||(!g&&f.la>BOX[0]&&f.la<BOX[2]&&f.lo>BOX[1]&&f.lo<BOX[3]))s.textContent=`Du bist in ${G.name}. Die Karte passt schon.`;else s.textContent='Hier ist kein Gebiet aus der Liste. Ich suche Pisten in deiner Nähe …';gebietListe()}},e=>{if(e.code!==1&&dann)return dann();if(jetzt)s.textContent=e.code===1?'Der Standort ist für diese Seite gesperrt. Erlaube ihn in den Browser-Einstellungen oder wähle aus der Liste.':'Gerade kein GPS-Empfang. Versuche es draußen noch einmal.'},{enableHighAccuracy:genau,maximumAge:60000,timeout:genau?20000:8000});
+ const holen=(genau,dann)=>navigator.geolocation.getCurrentPosition?.(p=>{mem.set('sp_ort',1);const f={la:p.coords.latitude,lo:p.coords.longitude,acc:p.coords.accuracy};if(!ortPruefen(f,null,jetzt)&&jetzt){const g=gebietBei(f.la,f.lo);if(g===G||(!g&&f.la>BOX[0]&&f.la<BOX[2]&&f.lo>BOX[1]&&f.lo<BOX[3]))s.textContent=`Du bist in ${G.name}. Die Karte passt schon.`;else s.textContent='Hier ist kein Gebiet aus der Liste. Ich frage den Kartenserver nach Pisten an deinem Standort …';gebietListe()}},e=>{if(e.code!==1&&dann)return dann();if(jetzt)s.textContent=e.code===1?'Der Standort ist für diese Seite gesperrt. Erlaube ihn in den Browser-Einstellungen oder wähle aus der Liste.':'Gerade kein GPS-Empfang. Versuche es draußen noch einmal.'},{enableHighAccuracy:genau,maximumAge:60000,timeout:genau?20000:8000});
  holen(false,()=>holen(true))}
 const norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').toLowerCase();let treffer=[],gespeichert=new Set();
 let profil=mem.get('sp_profil')?.p||{};async function profilLaden(){const m=mem.get('sp_profil');if(m?.f===2&&Date.now()-m.t<7*864e5)return;try{const a=await fetch(KZWEIG+'profil.json');if(a.ok){profil=await a.json();mem.set('sp_profil',{t:Date.now(),f:2,p:profil});if($('gblatt').classList.contains('auf'))gebietListe()}}catch{}}
