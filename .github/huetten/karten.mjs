@@ -1,6 +1,6 @@
 // Legt Pisten, Lifte und Haeuser aller Gebiete als fertige Dateien ab, damit nicht jedes Handy die OpenStreetMap-Server fragt.
 // Wenige gebuendelte Anfragen nacheinander; bei "ueberlastet" warten, bei Ablehnung sofort aufhoeren.
-import fs from'node:fs';import{AGENT}from'../../werkzeug/robots.mjs';import{kennung}from'../../werkzeug/liftstatus.mjs';import{FRAGE,verbau}from'./verbau.mjs';
+import fs from'node:fs';import{AGENT}from'../../werkzeug/robots.mjs';import{kennung}from'../../werkzeug/kennung.mjs';import{FRAGE,verbau}from'./verbau.mjs';
 const ziel=process.argv[2],warte=s=>new Promise(o=>setTimeout(o,s*1000));fs.mkdirSync(ziel,{recursive:true});
 const G=fs.readFileSync(new URL('gebiete.txt',import.meta.url),'utf8').trim().split('\n').map(z=>z.split('|')).map(([n,,b])=>({n,b:b.split(',').map(Number)}));
 if(!G.some(g=>/^Steinplatte/.test(g.n)))G.unshift({n:'Steinplatte-Winklmoosalm',b:[47.575,12.535,47.672,12.625]});

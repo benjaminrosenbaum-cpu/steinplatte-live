@@ -1,5 +1,5 @@
 // Kurzprofil je Gebiet aus den gesammelten Pisten: Laenge nach Schwierigkeit und Zahl der Lifte. Aufruf: node profil.mjs <Ordner>
-import fs from'node:fs';import{kennung}from'../../werkzeug/liftstatus.mjs';const O=process.argv[2];
+import fs from'node:fs';import{kennung}from'../../werkzeug/kennung.mjs';const O=process.argv[2];
 const G=fs.readFileSync(new URL('gebiete.txt',import.meta.url),'utf8').trim().split('\n').map(z=>z.split('|')).map(([n,,b])=>({n,b:b.split(',').map(Number)}));if(!G.some(g=>/^Steinplatte/.test(g.n)))G.unshift({n:'Steinplatte-Winklmoosalm',b:[47.575,12.535,47.672,12.625]});
 const lage=(g,p)=>{const[s,w,n,o]=g.b;return Math.max(Math.abs(p.lat-(s+n)/2)/((n-s)/2),Math.abs(p.lon-(w+o)/2)/((o-w)/2))};
 const F={novice:'b',easy:'b',intermediate:'r',advanced:'s',expert:'s'},U={};

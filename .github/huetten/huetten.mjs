@@ -1,6 +1,6 @@
 // Sammelt Huetten und Restaurants an den Pisten aus OpenStreetMap und sucht auf deren Webseiten den Link zur Speisekarte.
 // Wenige gebuendelte Anfragen nacheinander; bei "ueberlastet" wird gewartet, bei Ablehnung sofort aufgehoert. Es wird nur der Link gemerkt, kein Inhalt kopiert.
-import fs from'node:fs';import{hole,AGENT}from'../../werkzeug/robots.mjs';import{kennung}from'../../werkzeug/liftstatus.mjs';import{huette,verleih,ordnen,NAMEN}from'./haus.mjs';
+import fs from'node:fs';import{hole,AGENT}from'../../werkzeug/robots.mjs';import{kennung}from'../../werkzeug/kennung.mjs';import{huette,verleih,ordnen,NAMEN}from'./haus.mjs';
 const PR=JSON.parse(fs.readFileSync(new URL('geprueft.json',import.meta.url),'utf8')).h;
 const ziel=process.argv[2],warte=s=>new Promise(o=>setTimeout(o,s*1000));fs.mkdirSync(ziel,{recursive:true});
 const G=[...fs.readFileSync(new URL('gebiete.txt',import.meta.url),'utf8').trim().split('\n').map(z=>z.split('|')).map(([n,,b])=>({n,b:b.split(',').map(Number)}))];
