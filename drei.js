@@ -115,6 +115,8 @@ setTimeout(()=>boden.laden(map.painter.context.gl,map.painter.context).catch(e=>
 for(const q in map.style.tileManagers)map.style.tileManagers[q]._maxTileCacheZoomLevels=q==='winter'?4:9;
 map.setTerrain({source:'hoehe',exaggeration:UE});
 // MapLibre rechnet fuer jede einzelne Hoehenabfrage die ganze Kachelliste neu aus (beim Einordnen der Pistennummern bis 250 ms am Stueck). Die Stufe je Kamerastellung merken
+// MapLibre 5.24.2 fragt die Bodenhoehe beim Kamerasprung mit krummer Zoomstufe ab (13,21) und bekommt dann 0: Figur und Schilder rutschen aus dem Bild. Immer ganze Stufen nehmen
+try{const G=Object.getPrototypeOf(map.terrain),alt=G.getElevationForLngLatZoom;G.getElevationForLngLatZoom=function(p,z){return alt.call(this,p,Math.floor(z))}}catch{}
 let hStand='';try{const G=map.terrain,alt=G.getElevationForLngLat,Z=G.getElevationForLngLatZoom;if(alt&&Z){let st=0;G.getElevationForLngLat=function(p,t){const c=t.center,k=t.zoom+'/'+t.pitch+'/'+t.bearing+'/'+c.lng+'/'+c.lat+'/'+t.elevation;if(k===hStand)return Z.call(G,p,st);let n=null;G.getElevationForLngLatZoom=(q,o)=>{n=o;return Z.call(G,q,o)};try{return alt.call(G,p,t)}finally{delete G.getElevationForLngLatZoom;if(n!=null){st=n;hStand=k}}}}}catch{}
 // Bei hoher Aufloesung auch die Gelaendetextur etwas feiner rechnen
 if(map.getPixelRatio()>2)try{map.terrain.qualityFactor=2.5;const R=map.painter.renderToTexture;R.destruct?.();map.painter.renderToTexture=new R.constructor(map.painter,map.terrain)}catch{}
@@ -656,13 +658,13 @@ function pruefen(){pT=0;if(aus||document.hidden||map.isMoving()){pruefBald(aus||
  let neuB=false;for(const t of wald.B.values())if(t.leer&&!t.alt&&(t.g||0)<blockG){t.alt=true;neuB=true}if(neuB||!sucht&&wald.B.size<baumSoll&&Date.now()-baumT>8000){baumT=Date.now();baeumeBald()}
  pruefBald(offen?1500:4000)}
 let bT=0;const baeumeBald=()=>{if(!bT)bT=setTimeout(()=>{bT=0;baeume()},250)};
-let aus=false,hand=0,frei=false,ich=null,spurT=0;
+let aus=false,hand=0,frei=false,nahDran=false,ich=null,spurT=0;
 // Ausserhalb der Pisten sanft zurueckholen: nie direkt aus dem Kartenereignis heraus, sonst ruft es sich endlos selbst auf
-let klemmT=0;const klemmen=()=>{klemmT=0;if(aus)return;if(map.isMoving()||hand>Date.now()){klemmT=setTimeout(klemmen,250);return}const g=start.grenze,c=map.getCenter(),x=Math.max(g[0],Math.min(g[2],c.lng)),y=Math.max(g[1],Math.min(g[3],c.lat));if(Math.hypot(x-c.lng,y-c.lat)>4e-4)fahr({center:[x,y]},350)};
+let klemmT=0,folgtT=0,will=null;const klemmen=()=>{klemmT=0;if(aus)return;if(map.isMoving()||hand>Date.now()||Date.now()-folgtT<4000){/* solange die Karte dem GPS folgt, nicht zurueckholen */klemmT=setTimeout(klemmen,250);return}const g=start.grenze,c=map.getCenter(),x=Math.max(g[0],Math.min(g[2],c.lng)),y=Math.max(g[1],Math.min(g[3],c.lat));if(Math.hypot(x-c.lng,y-c.lat)>4e-4)fahr({center:[x,y]},350)};
 let klT=0;map.on('move',()=>{if(!klT)klT=setTimeout(()=>{klT=0;kleines.holen()},300)});map.on('moveend',()=>{rueck.bald();baeumeBald();pruefBald(200);
  // reicht das Ausduennen der Baeume nicht, wird das Bild etwas groeber gerechnet
  if(map.getPixelRatio()>2&&wald.dt>22&&wald.max<82000&&Date.now()>hand){wald.dt=16;wald.max=90000;groeber();setTimeout(()=>{if(!map.isMoving())map.setPixelRatio(2)},300)}else if(wald.max<=30500&&wald.dt>26&&map.getPixelRatio()>1.5&&Date.now()>hand){wald.dt=16;setTimeout(()=>{if(!map.isMoving()){map.setPixelRatio(1.5);boden.aus=true}},300)}if(!klemmT)klemmT=setTimeout(klemmen,250)});
-for(const e of['mousedown','touchstart','wheel'])map.getCanvas().addEventListener(e,()=>{fahrtN++;hand=Date.now()+(e==='wheel'?800:1e9)},{passive:true});
+for(const e of['mousedown','touchstart','wheel'])map.getCanvas().addEventListener(e,()=>{fahrtN++;will=null;hand=Date.now()+(e==='wheel'?800:1e9)},{passive:true});
 for(const e of['mouseup','touchend','touchcancel'])addEventListener(e,()=>{if(hand>Date.now()+5000)hand=Date.now()+900},{passive:true});
 map.on('dragstart',e=>{if(e.originalEvent)A.gezogen()});map.on('rotatestart',e=>{if(e.originalEvent)frei=true});
 map.on('click',e=>{const q=e.point,hu=map.queryRenderedFeatures([[q.x-12,q.y-12],[q.x+12,q.y+12]],{layers:['huette','hnamen']})[0];if(hu){A.huette(hu.properties.h);return}if(map.getZoom()>15.5){let nah=null;A.huetten().forEach((h,i)=>{const p=map.project([hO(h)[1],hO(h)[0]]),d=Math.hypot(p.x-q.x,p.y-q.y),w=9/(78271.5*COS/2**map.getZoom());if(d<Math.min(70,w)&&(!nah||d<nah.d))nah={d,i}});if(nah){A.huette(nah.i);return}}const f=map.queryRenderedFeatures([[q.x-9,q.y-9],[q.x+9,q.y+9]],{layers:['piste','route','flaeche','lift']})[0];if(!f){A.karteZu();return}A.karte(A.wege()[f.properties.i])});
@@ -701,11 +703,14 @@ return{map,boden,fertig,hausK:()=>hausK,mPkt,ordnen,wald,pfeile,stimmung,sx:[SX,
  daten(){daten();if(A.wege()!==wegeAlt){wegeAlt=A.wege();neuPflanzen()}},haeuser(l){haeuser(l);neuPflanzen()},
  ansicht(b,weich){frei=true;fahr(b,weich?900:0)},
  hier(la,lo,kurs,folgen,weich){if(!ich){ichNeu([lo,la]);fahrtN++; // ein laufender Kameraflug vom Oeffnen endet hier
-   frei=false;if(folgen)map.jumpTo({center:[lo,la],zoom:Math.max(15,map.getZoom()),pitch:62,padding:unten(),...(kurs!=null?{bearing:kurs}:{})});return}
-  ich.setLngLat([lo,la]);if(folgen&&Date.now()>hand&&!aus)fahr({center:[lo,la],...(kurs!=null&&!frei?{bearing:kurs}:{})},weich?980:0,t=>t)},
+   frei=false;if(folgen){folgtT=Date.now();nahDran=true}if(folgen)map.jumpTo({center:[lo,la],zoom:Math.max(15,map.getZoom()),pitch:62,padding:unten(),...(kurs!=null?{bearing:kurs}:{})});return}
+  ich.setLngLat([lo,la]);if(!folgen){will=null;return}if(Date.now()<=hand||aus)return;folgtT=Date.now();
+  // Anfahrt: das GPS lief schon draussen, jetzt erst im Gebiet herangehen. will = angefangenes Herangehen, das die naechste GPS-Meldung nicht abbrechen darf
+  if(!nahDran){nahDran=true;will={zoom:Math.max(15,map.getZoom()),pitch:62}}if(will&&Math.abs(map.getZoom()-will.zoom)<.01&&Math.abs(map.getPitch()-will.pitch)<.5)will=null;
+  fahr({center:[lo,la],...will,...(kurs!=null&&!frei?{bearing:kurs}:{})},weich?980:0,t=>t)},
  zeichen(){if(ich){const o=ich.getLngLat();ich.remove();ichNeu(o)}},
  dreh(z){ichZ=z;if(!ich)return;if(ichC){ichMalen();return}ich.getElement().classList.toggle('offen',z==null);if(z!=null)ich.setRotation(z)},
- zuMir(la,lo){frei=false;hand=0;fahr({center:[lo,la],zoom:Math.max(15,map.getZoom()),pitch:62},700)},
+ zuMir(la,lo){frei=false;hand=0;nahDran=true;folgtT=Date.now();will={zoom:Math.max(15,map.getZoom()),pitch:62};fahr({center:[lo,la],...will},700)},
  // Kamerafahrt die Piste hinunter; melde(Stand) laufend, melde(null) am Ende oder bei Beruehrung
  flug(w,melde){const l=fluss.L.find(l=>l.w===w);if(!l)return false;const N=l.N,p=w.prof,me=l.me,glatt=(F,r)=>Float64Array.from(F,(_,i)=>{const q=Math.min(r,i,N-1-i);let s=0;for(let j=i-q;j<=i+q;j++)s+=F[j];return s/(2*q+1)/me}),X=glatt(l.X,7),Y=glatt(l.Y,7),
    an=(F,s)=>{const i=Math.max(0,Math.min(N-1.001,s/p.st)),a=i|0;return F[a]+(F[a+1]-F[a])*(i-a)},kurs=s=>Math.atan2(an(X,s+150)-an(X,s-25),-(an(Y,s+150)-an(Y,s-25)))*180/Math.PI,ort=s=>{const[la,lo]=zuLL(an(X,s),an(Y,s));return[lo,la]},ges=p.st*(N-1),T=Math.max(9000,Math.min(48000,ges/38*1000)),Z=15.75,
