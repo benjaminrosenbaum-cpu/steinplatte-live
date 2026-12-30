@@ -20,6 +20,24 @@ const bm=new Map(),bild=(u,max)=>{if(bm.has(u)){const p=bm.get(u);bm.delete(u);b
  const p=A.ausKiste(u).then(b=>b?createImageBitmap(b):null).catch(()=>null);bm.set(u,p);p.then(b=>{if(!b)bm.delete(u)});
  while(bm.size>max){bm.delete(bm.keys().next().value)}return p};
 const nahU=(x,y)=>`${ORD}/foto17/${x}/${y}.jpg`,feinU=(x,y)=>ST?`bild/foto/${x}/${y}.webp`:`${ORD}/foto/${x}/${y}.jpg`;
+// ---------- Schneelage: unterhalb der Schneegrenze kommen Wiesen und Wald in Winterfarben ohne Schnee heraus ----------
+// SCHN: h Hoehenstufen in Metern, d Schneehoehe in cm, g wie gruen die Wiesen zu dieser Jahreszeit sind (0 braun bis 1 gruen)
+let SCHN=null;const weich=(a,b,t)=>{t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)},
+ cmBei=h=>{const{h:H,d}=SCHN,p=(h-H[0])/(H[1]-H[0]),i=Math.max(0,Math.min(H.length-2,Math.floor(p))),t=Math.max(0,Math.min(1,p-i));return d[i]*(1-t)+d[i+1]*t},
+ // Suedhaenge bekommen mehr Sonne, dort liegt weniger; Nordhaenge halten den Schnee laenger. nS: Gefaelle nach Sueden
+ amHang=(cm,nS)=>cm*(1-.5*Math.max(-.5,Math.min(1,nS/.5))),
+ // Anteil des Bodens, der weiss ist; bei wenigen Zentimetern fleckig
+ deckt=(cm,n)=>weich(.12,.62,cm/9+(n-.5)*.7*Math.min(1,cm/1.5)),
+ wiese=(o,h,n,k)=>{const g=Math.max(0,Math.min(1,SCHN.g*(1-weich(1500,2100,h))+(n-.5)*.55));o[0]=(144-40*g)*k;o[1]=(134-7*g)*k;o[2]=(92-25*g)*k};
+async function ausapern(D,z,x,y){if(!SCHN||SCHN.d[0]>=20)return;let H=null,zh=Math.min(z,DZ);for(;zh>=5&&!H;zh--)try{H=await A.feldZ(zh,x>>(z-zh),y>>(z-zh))}catch{}if(!H){luecke=true;return}zh++;
+ const f=2**(z-zh),hx=x/f-Math.floor(x/f),hy=y/f-Math.floor(y/f),E=new Float32Array(129*131),C=new Float32Array(16641),HO=new Float32Array(16641),m=40075016.7*COS/2**z/64;C.n=HO.n=128;let min=1e9;
+ for(let j=0;j<131;j++)for(let i=0;i<129;i++)E[j*129+i]=hoeheIn(H,hx+i/128/f,hy+(j-1)/128/f);
+ for(let j=0,o=0;j<129;j++)for(let i=0;i<129;i++,o++){const h=HO[o]=E[o+129],c=C[o]=amHang(cmBei(h),(E[o]-E[o+258])/m);if(c<min)min=c}
+ if(min>=9)return;const q=2**(16-z)/512,x6=x*2**(16-z),y6=y*2**(16-z),c3=[0,0,0],nah=z>13;
+ for(let j=0,o=0;j<512;j++)for(let i=0;i<512;i++,o+=4){if(!D[o+3])continue;const u=(i+.5)/512,v=(j+.5)/512,cm=lichtAn(C,u,v);if(cm>=9)continue;const X=x6+i*q,Y=y6+j*q,n1=rausch(X*3.1+11,Y*3.1),n=n1*.5+rausch(X*9.7,Y*9.7+5)*.5,c=1-deckt(cm,n);if(c<.01)continue;
+  const R=D[o],G=D[o+1],B=D[o+2],l=.299*R+.587*G+.114*B,w=weich(96,136,l)*weich(-12,-4,B-G);
+  if(w<1&&G>=R){const k=c*(1-w);D[o]=R*(1-.07*k);D[o+1]=G*(1+.03*k);D[o+2]=B*(1-.15*k)}
+  if(w>0){wiese(c3,lichtAn(HO,u,v),n1,Math.max(.62,Math.min(1.18,1+(l-216)/170))*(nah?.93+.14*rausch(X*47,Y*47):.96+.08*n));const k=c*w;D[o]+=(c3[0]-D[o])*k;D[o+1]+=(c3[1]-D[o+1])*k;D[o+2]+=(c3[2]-D[o+2])*k}}}
 async function winter(z,x,y,roh){const c=leinwand(512,512),g=c.getContext('2d'),f=2**(GZ-z),S=512/f;g.imageSmoothingQuality='high';
  let grob=false,grund=false;if(A.vorab){const v=await bild(A.vorab,VOLL);if(v){g.drawImage(v,(X0-x*f)*S,(Y0-y*f)*S,GW*S,GH*S);grund=true}}
  // weit herausgezoomt ist das Uebersichtsbild schon scharf genug, die vielen Einzelbilder braucht es dann nicht
@@ -36,17 +54,18 @@ async function winter(z,x,y,roh){const c=leinwand(512,512),g=c.getContext('2d'),
  const KR=Math.min(52,1/(2.2*q));let FS=null,RS=null;
  if(!roh)for(let o=0;o<D.length;o+=4){if(!D[o+3])continue;const R=D[o],G=D[o+1],B=D[o+2],l=.299*R+.587*G+.114*B,w=Math.min(1,Math.max(0,(G-B+5)/7))*Math.min(1,Math.max(0,(190-l)/34))*.94;
   if(w>0){const i=o>>2,X=x6+(i&511)*q,Y=y6+(i>>9)*q,ph=echt[(i>>17)*2+((i&511)>>8)];if(ph){const m=w*.18;D[o]=R+(WF[0]*l/72-R)*m;D[o+1]=G+(WF[1]*l/72-G)*m;D[o+2]=B+(WF[2]*l/72-B)*m;continue}const h=Math.max(.7,Math.min(1.5,1+(l-80)/170))*(.76+.48*rausch(X*KR,Y*KR));D[o]=R+(WF[0]*h-R)*w;D[o+1]=G+(WF[1]*h-G)*w;D[o+2]=B+(WF[2]*h-B)*w}}
+ if(!roh)await ausapern(D,z,x,y);
  // Berge plastisch: Sonnenhaenge heller, Schattenhaenge dunkler und etwas blauer
  if(!roh){const S=await relief(z,x,y),sA=z>15?.07:z>14?.05:0;FS=S.st;RS=S;struktur(sA>0);for(let j=0,o=0;j<512;j++)for(let i=0;i<512;i++,o+=4){if(!D[o+3])continue;let s=lichtAn(S,(i+.5)/512,(j+.5)/512);if(z>14&&D[o]>150&&!echt[(j>>8)*2+(i>>8)]){const X=x6+i*q,Y=y6+j*q;s*=.955+.06*rausch(X*34+Y*9,Y*70)+.03*rausch(X*110,Y*110)}
   const pI=j*512+i;if(D[o]>132&&D[o+2]>D[o+1]-6)s*=sA?1+SN[pI]*sA:1;
-  if(s<1){const t=1-s;D[o]*=1-t*1.16;D[o+1]*=1-t*.98;D[o+2]*=1-t*.7}else{D[o]*=s;D[o+1]*=s;D[o+2]*=s}}}
+  if(s<1){const t=1-s;D[o]*=1-t*1.12;D[o+1]*=1-t*1.;D[o+2]*=1-t*.82}else{D[o]*=s;D[o+1]*=s;D[o+2]*=s}}}
  // jenseits des Luftbilds geht die berechnete Landschaft weiter, der Uebergang ist weich und unregelmaessig
  if(!innen){const Q=await landschaft(z,x,y,RS);for(let j=0,o=0;j<512;j++)for(let i=0;i<512;i++,o+=4){const X=x6+i*q,Y=y6+j*q,d=Math.min(X-L0,Y-O0,R0-X,U0-Y);let t=d<=0||!D[o+3]?0:1;if(t&&d<rand){t=Math.max(0,Math.min(1,d/rand*1.7-.7*rausch(X*2.6,Y*2.6)));t=t*t*(3-2*t)}
    if(t<1){const fx=Math.min(254.99,i/2),fy=Math.min(254.99,j/2),a=fx|0,b=fy|0,u=fx-a,v=fy-b,p=(b*256+a)*3;for(let e=0;e<3;e++){const m=(Q[p+e]*(1-u)+Q[p+3+e]*u)*(1-v)+(Q[p+768+e]*(1-u)+Q[p+771+e]*u)*v;D[o+e]=m+(D[o+e]-m)*t}D[o+3]=255}}}
  // Fels an steilen Haengen, senkrecht zerklueftet; aus der Ferne ist die Steilheit grob gerechnet, deshalb dort schon frueher
  if(FS){const f0=z>13?.86:z>12?.72:z>11?.62:z>10?.52:.44,am=z>13?.75:z>12?.55:.26,br=z>12?.28:.36,al=z>12?.8:.62;for(let j=0,o=0,k=0;j<512;j++)for(let i=0;i<512;i++,o+=4,k++){if(D[o]<112||D[o+2]<D[o+1]-6)continue;const st=lichtAn(FS,(i+.5)/512,(j+.5)/512);if(st<f0-.3)continue;const fe=FE[k];let t=(st+(fe-.5)*am-f0)/br;if(t<=0)continue;t=Math.min(1,t);t=t*t*(3-2*t)*al;const g=(1+(fe-.5)*(z>12?1.05:.5))*Math.min(1.12,D[o+2]/225);D[o]+=(80*g-D[o])*t;D[o+1]+=(90*g-D[o+1])*t;D[o+2]+=(110*g-D[o+2])*t}}
  g.putImageData(I,0,0);return roh?c:c.transferToImageBitmap()}
-const WF=[54,76,66];
+const WF=[50,65,58];
 // Licht und Schatten an den Haengen (Licht aus Richtung der Sonne, nachts vom Mond im Nordwesten) aus den Hoehen, an Kachelgrenzen nahtlos: 129 x 129 Werte, 1 = eben
 let GEN=0,luecke=false;let LICHT=[-.819*Math.cos(.62),-.574*Math.cos(.62),Math.sin(.62)],LK=1;
 async function relief(z,x,y,G){const zh=Math.min(z,DZ),f=2**(zh-z),n=!G&&z<=DZ&&z>11?256:128,S=new Float32Array((n+1)**2).fill(1),ST1=G?null:new Float32Array((n+1)**2),mp=40075016.7*COS/2**zh/256,d=G?Math.max(1.2,256*f/n*.8,22/mp):Math.max(z<13?2:1.2,22/mp),dk=Math.max(d*1.5,60/mp);S.n=n;S.st=ST1;const SL=G?null:S.l=new Float32Array((n+1)**2).fill(1);if(!G)ST1.n=SL.n=n;const K=new Map(),
@@ -68,12 +87,12 @@ const landM=new Map();async function landschaft(z,x,y,S){const k=z+'/'+x+'/'+y;i
  let H=null,zh=Math.min(z,DZ);for(;zh>=5&&!H;zh--)try{H=await A.feldZ(zh,x>>(z-zh),y>>(z-zh))}catch{}const da=!!H;if(H)zh++;
  const f=da?2**(z-zh):1,hx=x/f-Math.floor(x/f),hy=y/f-Math.floor(y/f),E=new Float32Array(258*258),C=new Uint8ClampedArray(196608),k6=2**(16-z)/256,x6=x*2**(16-z),y6=y*2**(16-z);
  if(da)for(let j=0;j<258;j++)for(let i=0;i<258;i++)E[j*258+i]=A.hoeheIn(H,hx+(i-.5)/256/f,hy+(j-.5)/256/f);
- const SW=S&&S.st?S:null;const ss=(a,b,t)=>{t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)};
+ const SN0=S?SCHN:null,c3=[0,0,0],m2=40075016.7*COS/2**z/128;const SW=S&&S.st?S:null;const ss=(a,b,t)=>{t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)};
  for(let j=0,o=0;j<256;j++)for(let i=0;i<256;i++,o+=3){const e=(j+1)*258+i+1,h=da?E[e]:1200,u0=(i+.5)/256,v0=(j+.5)/256,st=SW?Math.max(0,lichtAn(SW.st,u0,v0)):0,s=SW?Math.max(.35,Math.min(1.45,lichtAn(SW.l,u0,v0))):1;
   const X=x6+i*k6,Y=y6+j*k6,n1=rausch(X*1.1,Y*1.1),n2=rausch(X*5.3+7,Y*5.3),n=n1*.65+n2*.35;
   let w=ss(.42,.52,n+.36*ss(.12,.42,st)-.1)*(1-ss(1640,1860,h+(n2-.5)*220))*(1-ss(1.15,1.5,st));if(!da)w=ss(.45,.6,n);
   const t=Math.max(0,Math.min(1,(s-.45)/.62)),fels=0,g=(.6+.62*t)*(z>13?.94+.12*rausch(X*24,Y*24):.88+.24*rausch(X*9,Y*9));
-  let R=164+82*t,G=192+58*t,B=222+33*t;R+=(120*g-R)*fels;G+=(126*g-G)*fels;B+=(136*g-B)*fels;C[o]=R+(WF[0]*g-R)*w;C[o+1]=G+(WF[1]*g-G)*w;C[o+2]=B+(WF[2]*g-B)*w}
+  let R=164+82*t,G=192+58*t,B=222+33*t;if(SN0&&da){const cm=amHang(cmBei(h),(E[e-258]-E[e+258])/m2);if(cm<9){const c=1-deckt(cm,n);wiese(c3,h,n1,(.5+.56*t)*(.93+.14*n2));R+=(c3[0]-R)*c;G+=(c3[1]-G)*c;B+=(c3[2]-B)*c}}R+=(120*g-R)*fels;G+=(126*g-G)*fels;B+=(136*g-B)*fels;C[o]=R+(WF[0]*g-R)*w;C[o+1]=G+(WF[1]*g-G)*w;C[o+2]=B+(WF[2]*g-B)*w}
  if(da&&(SW||!S)){landM.set(k,C);while(landM.size>40)landM.delete(landM.keys().next().value)}return C}
 // Eine Kachel der Stufe 15 (rund 800 m). Die Baeume sind gemischt, so reicht fuer die Ferne der vordere Teil der Liste
 // Fertig bepflanzte Kacheln liegen beim Gebiet im Handyspeicher. Die Pruefzahl aendert sich mit Pisten, Haeusern und Luftbild
@@ -104,6 +123,7 @@ async function los(){if(laeuft)return;laeuft=true;while(auftrag.length){
 let bereit;onmessage=async({data:d})=>{if(d.art==='start'){bereit=(async()=>{({GZ,X0,Y0,GW,GH,ORD,ST,COS,DZ,VOLL,UE,BASIS,bloecke}=d);A={ausKiste,feldZ,hoeheIn,vorab:d.vorab};try{if(d.kiste)kiste=await caches.open(d.kiste)}catch{}try{hKiste=await caches.open('hoehe-v1')}catch{}})();return}
  if(d.art==='sperr'){SPERR=d.l;return}if(d.art==='bild'){offen.get(d.i)?.(d.b);offen.delete(d.i);return}
  if(d.art==='weg'){const k=auftrag.findIndex(a=>a.i===d.i);if(k>=0)auftrag.splice(k,1);return}
+ if(d.art==='schnee'){SCHN=d.s;landM.clear();return}
  if(d.art==='licht'){LICHT=d.v;LK=d.k;landM.clear();return}
  if(d.art==='neu'){GEN=d.g;if(d.u)bm.delete(d.u);return}
  await bereit;auftrag.push(d);los()};
@@ -122,7 +142,7 @@ async function sonne(d){const S=await sonnenFeld(d.box),{w,h,M,mpp}=S,te=Math.ta
  if(d.el<=0)N.fill(255);else for(let y=0;y<h;y++)for(let x=0;x<w;x++)N[y*w+x]=255*verdeckt(S,x+M,y+M,sx,sy,te);
  // Schatten tiefblau, besonnte Haenge warm; je direkter die Sonne auf den Hang scheint, desto waermer
  const c=leinwand(w,h),g=c.getContext('2d'),I=g.createImageData(w,h),D=I.data,r=Math.round(1500/mpp),ka=(d.live||.58)*.9,co=Math.cos(d.el),L0=[sx*co,sy*co,Math.sin(d.el)],warm=d.el<=0?0:ka*(.13+.2*Math.max(0,1-d.el/.42));
- for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){const s=N[i]/255,e=Math.min(1,Math.min(x,y,w-1-x,h-1-y)/r),o=i*4,q=(y+M)*S.W+x+M,H=S.H,dx=(H[q+1]-H[q-1])/(2*mpp),dy=(H[q+S.W]-H[q-S.W])/(2*mpp),f=Math.max(0,(-dx*L0[0]-dy*L0[1]+L0[2])/Math.sqrt(dx*dx+dy*dy+1)),a=ka*s,b=warm*(1-s)*Math.min(1,.1+f*1.2),t=a+b||1;D[o]=(4*a+255*b)/t;D[o+1]=(22*a+206*b)/t;D[o+2]=(70*a+118*b)/t;D[o+3]=255*e*t}
+ for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){const s=N[i]/255,e=Math.min(1,Math.min(x,y,w-1-x,h-1-y)/r),o=i*4,q=(y+M)*S.W+x+M,H=S.H,dx=(H[q+1]-H[q-1])/(2*mpp),dy=(H[q+S.W]-H[q-S.W])/(2*mpp),f=Math.max(0,(-dx*L0[0]-dy*L0[1]+L0[2])/Math.sqrt(dx*dx+dy*dy+1)),a=ka*s,b=warm*(1-s)*Math.min(1,.1+f*1.2),t=a+b||1;D[o]=(12*a+255*b)/t;D[o+1]=(22*a+206*b)/t;D[o+2]=(44*a+118*b)/t;D[o+3]=255*e*t}
  g.putImageData(I,0,0);const k=x=>x/256/2**S.z,la=y=>Math.atan(Math.sinh(Math.PI*(1-2*k(y))))*180/Math.PI;
  return{N,w,h,x0:S.x0,y0:S.y0,z:S.z,png:await c.convertToBlob({type:'image/png'}),b:[la(S.y0+h),k(S.x0)*360-180,la(S.y0),k(S.x0+w)*360-180]}}
 async function sonnenzeiten(d){const S=await sonnenFeld(d.box);return d.L.map(([az,el])=>el>0&&verdeckt(S,d.x*2**S.z*256-S.x0+S.M-.5,d.y*2**S.z*256-S.y0+S.M-.5,Math.sin(az),-Math.cos(az),Math.tan(el))<.5)}

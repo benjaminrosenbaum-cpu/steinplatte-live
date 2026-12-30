@@ -1,6 +1,6 @@
 // Legt Pisten, Lifte und Haeuser aller Gebiete als fertige Dateien ab, damit nicht jedes Handy die OpenStreetMap-Server fragt.
 // Wenige gebuendelte Anfragen nacheinander; bei "ueberlastet" warten, bei Ablehnung sofort aufhoeren.
-import fs from'node:fs';import{AGENT}from'../../werkzeug/robots.mjs';import{kennung}from'../../werkzeug/liftstatus.mjs';
+import fs from'node:fs';import{AGENT}from'../../werkzeug/robots.mjs';import{kennung}from'../../werkzeug/liftstatus.mjs';import{FRAGE,verbau}from'./verbau.mjs';
 const ziel=process.argv[2],warte=s=>new Promise(o=>setTimeout(o,s*1000));fs.mkdirSync(ziel,{recursive:true});
 const G=fs.readFileSync(new URL('gebiete.txt',import.meta.url),'utf8').trim().split('\n').map(z=>z.split('|')).map(([n,,b])=>({n,b:b.split(',').map(Number)}));
 if(!G.some(g=>/^Steinplatte/.test(g.n)))G.unshift({n:'Steinplatte-Winklmoosalm',b:[47.575,12.535,47.672,12.625]});
@@ -23,4 +23,6 @@ for(let i=0;i<A.length;i+=4){const T=A.slice(i,i+4),bb=g=>g.b.join(',');try{
   for(const g of T){const da=new Set(),l=H.filter(e=>e.geometry?.some(p=>in_(g.b,p))&&!da.has(e.id)&&da.add(e.id)).map(e=>({p:e.geometry.filter(Boolean).map(p=>[Math.round(p.lat*1e5),Math.round(p.lon*1e5)]),h:Math.min(14,parseFloat(e.tags.height)||(parseFloat(e.tags['building:levels'])||0)*2.9)||0,s:e.tags.aerialway==='station'?1:0}));if(l.length)schreib('h-'+kennung(g.n),l)}
  }catch(e){console.log('Abbruch bei',T.map(g=>g.n).join(', '),e.message);if(e.aus||/Zu viele/.test(e.message))break}
  console.log(`${Math.min(i+4,G.length)}/${G.length} Gebiete, ${gut} mit Pisten, ${(bytes/1e6).toFixed(1)} MB`)}
+// Lawinenverbauungen: eine Anfrage fuer den ganzen Alpenraum; klappt sie nicht, bleiben die alten Dateien stehen
+if(gut)try{await warte(8);const E=(await frage(FRAGE)).filter(e=>e.type==='way');if(E.length<5000)throw Error('nur '+E.length+' Eintraege');let n=0;for(const g of A){const l=verbau(E,g.b);n+=l.length;schreib('v-'+kennung(g.n),{t:Date.now(),l})}console.log(n,'Lawinenverbauungen')}catch(e){console.log('Verbauungen unveraendert:',e.message)}
 console.log(`ERGEBNIS ${gut} von ${G.length} Gebieten, ${(bytes/1e6).toFixed(1)} MB, ${versuche} Anfragen`);if(!gut)process.exit(1)

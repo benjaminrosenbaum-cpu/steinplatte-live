@@ -1,0 +1,23 @@
+name: Schneelage berechnen
+# Einmal am Tag in der Saison: Schneehoehen der Messstationen holen und je Skigebiet und Hoehe berechnen. Ergebnis: eine kleine Datei im Zweig "schnee".
+# Der zweite Lauf am Mittag tut nur etwas, wenn der erste ausgefallen ist. Bei zu wenigen Messungen bleibt der letzte Stand.
+on:
+  schedule:
+    - cron: '23 8 * 1-5,10-12 *'
+    - cron: '41 12 * 1-5,10-12 *'
+  workflow_dispatch:
+  push: {branches: [main], paths: ['.github/schnee/**', '.github/workflows/schnee.yml']}
+permissions: {contents: write}
+concurrency: {group: schnee, cancel-in-progress: false}
+jobs:
+  rechnen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]] && git fetch -q --depth 1 origin schnee && git show FETCH_HEAD:schnee.json | grep -q "\"tag\":\"$(date -u -d yesterday +%F)\""; then echo "Stand ist aktuell"; exit 0; fi
+          mkdir -p /tmp/neu && python3 .github/schnee/schnee.py /tmp/neu/schnee.json
+          baum=$(GIT_INDEX_FILE=/tmp/idx git --work-tree=/tmp/neu add -A -f . && GIT_INDEX_FILE=/tmp/idx git write-tree)
+          stand=$(git -c user.name='Schneelage' -c user.email='actions@users.noreply.github.com' commit-tree "$baum" -m "Schneelage $(date -u +%F)")
+          git push -qf origin "$stand:refs/heads/schnee"
