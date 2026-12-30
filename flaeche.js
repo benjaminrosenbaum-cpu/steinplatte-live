@@ -11,8 +11,15 @@ function zacken(H,z){const r=Math.round(115/(40075016*COS/2**z/256));if(r<2||r>6
  let n=0;K.sort((a,b)=>b[0]-a[0]);for(const[h,x,y]of K){if(H[y*W+x]!==h)continue;const R=[];let ok=true;for(const[a,b]of D){const u=x+a,v=y+b;if(u<0||v<0||u>=W||v>=W)continue;const q=H[v*W+u];if(q>h-150){ok=false;break}R.push([u,v,q])}if(!ok||R.length<8)continue;n++;
   const T=[];for(let v=Math.max(0,y-r);v<=Math.min(W-1,y+r);v++)for(let u=Math.max(0,x-r);u<=Math.min(W-1,x+r);u++){const d=Math.hypot(u-x,v-y)/r;if(d>=1)continue;let a=0,b=0;for(const[p,q,t]of R){const w=1/((p-u)**2+(q-v)**2+.5);a+=w*t;b+=w}const k=Math.min(1,(1-d)*4);T.push([v*W+u,H[v*W+u]*(1-k)+a/b*k])}for(const[i,t]of T)H[i]=t}
  return n}
+// Hoehen Byte fuer Byte aus der PNG-Datei lesen, nie ueber eine Leinwand: Im privaten Modus veraendert Safari ausgelesene Bildpunkte absichtlich
+// (Schutz vor Verfolgung). Ein einziger Schritt im roten Wert waeren 256 Hoehenmeter: Baeume in der Luft, falscher Schatten
+async function pngLesen(b){const a=new Uint8Array(await b.arrayBuffer()),v=new DataView(a.buffer),T=[];if(v.getUint32(0)!==0x89504e47)throw Error('png');let p=8,w=0,h=0,n=0;while(p+8<=a.length){const l=v.getUint32(p),t=v.getUint32(p+4);if(t===0x49484452){w=v.getUint32(p+8);h=v.getUint32(p+12);n=a[p+16]===8&&!a[p+20]?{2:3,6:4}[a[p+17]]:0;if(!n)throw Error('png')}else if(t===0x49444154)T.push(a.subarray(p+8,p+8+l));else if(t===0x49454e44)break;p+=12+l}
+ const r=new Uint8Array(await new Response(new Blob(T).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()),z=w*n,d=new Uint8Array(z*h);if(!z||r.length<(z+1)*h)throw Error('png');
+ for(let y=0,q=0,o=0;y<h;y++){const f=r[q++];for(let x=0;x<z;x++,o++,q++){const L=x>=n?d[o-n]:0,U=y?d[o-z]:0;let e=0;if(f===1)e=L;else if(f===2)e=U;else if(f===3)e=(L+U)>>1;else if(f===4){const C=x>=n&&y?d[o-z-n]:0,k=L+U-C,A=Math.abs(k-L),B=Math.abs(k-U),D=Math.abs(k-C);e=A<=B&&A<=D?L:B<=D?U:C}d[o]=r[q]+e}}return{w,h,n,d}}
+async function hoehenAus(b){try{const{w,h,n,d}=await pngLesen(b);if(w!==256||h!==256)throw Error('png');const H=new Float32Array(65536);for(let j=0,o=0;j<65536;j++,o+=n)H[j]=d[o]*256+d[o+1]+d[o+2]/256-32768;return H}catch{}
+ let i;try{i=await createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})}catch{i=await createImageBitmap(b)}const c=leinwand(256,256),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(i,0,0);i.close();const d=g.getImageData(0,0,256,256).data,H=new Float32Array(65536);for(let j=0;j<65536;j++)H[j]=d[j*4]*256+d[j*4+1]+d[j*4+2]/256-32768;return H}
 const hM=new Map();function feldZ(z,x,y){const k=z+'/'+x+'/'+y;if(hM.has(k)){const p=hM.get(k);hM.delete(k);hM.set(k,p);return p}
- const p=(async()=>{const b=await hoehenBild(z,x,y);let i;try{i=await createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})}catch{i=await createImageBitmap(b)}const c=leinwand(256,256),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(i,0,0);i.close();const d=g.getImageData(0,0,256,256).data,H=new Float32Array(65536);for(let j=0;j<65536;j++)H[j]=d[j*4]*256+d[j*4+1]+d[j*4+2]/256-32768;zacken(H,z);return H})();
+ const p=(async()=>{const H=await hoehenAus(await hoehenBild(z,x,y));zacken(H,z);return H})();
  hM.set(k,p);p.catch(()=>hM.delete(k));while(hM.size>40)hM.delete(hM.keys().next().value);return p}
 const hoeheIn=(H,u,v)=>{const x=Math.max(0,Math.min(254.999,u*256-.5)),y=Math.max(0,Math.min(254.999,v*256-.5)),a=x|0,b=y|0,p=x-a,q=y-b,i=b*256+a;return(H[i]*(1-p)+H[i+1]*p)*(1-q)+(H[i+256]*(1-p)+H[i+257]*p)*q};
 async function hoehe(X,Y,g){const n=2**DZ,x=Math.floor(X*n),y=Math.floor(Y*n),H=await feldZ(DZ,x,y);return(u,v)=>hoeheIn(H,(X+u*g)*n-x,(Y+v*g)*n-y)}
@@ -96,7 +103,7 @@ const landM=new Map();async function landschaft(z,x,y,S){const k=z+'/'+x+'/'+y;i
  if(da&&(SW||!S)){landM.set(k,C);while(landM.size>40)landM.delete(landM.keys().next().value)}return C}
 // Eine Kachel der Stufe 15 (rund 800 m). Die Baeume sind gemischt, so reicht fuer die Ferne der vordere Teil der Liste
 // Fertig bepflanzte Kacheln liegen beim Gebiet im Handyspeicher. Die Pruefzahl aendert sich mit Pisten, Haeusern und Luftbild
-async function pruefzahl(x,y){let h=2166136261;const m=v=>{h=Math.imul(h^v,16777619)};m(7);m(UE*100);m(DZ);for(const{p,b,k}of SPERR){if(k[2]<x-.06||k[0]>x+1.06||k[3]<y-.06||k[1]>y+1.06)continue;m(b);for(let i=0;i<p.length;i++)m(Math.round((p[i]-(i&1?y:x))*4096))}
+async function pruefzahl(x,y){let h=2166136261;const m=v=>{h=Math.imul(h^v,16777619)};m(8);m(UE*100);m(DZ);for(const{p,b,k}of SPERR){if(k[2]<x-.06||k[0]>x+1.06||k[3]<y-.06||k[1]>y+1.06)continue;m(b);for(let i=0;i<p.length;i++)m(Math.round((p[i]-(i&1?y:x))*4096))}
  for(let i=0;i<4;i++)m(await kiste.match(adr(feinU(x*2+(i&1),y*2+(i>>1))),{ignoreVary:true,ignoreSearch:true})?7:3);return String(h>>>0)}
 const N=112;async function pflanzen(x,y){const ort=adr(`baum/${x}/${y}`);let pz;
  if(kiste)try{pz=await pruefzahl(x,y);const a=await kiste.match(ort);if(a&&a.headers.get('X-Pruef')===pz){const d=await a.arrayBuffer();return{x:x*2,y:y*2,h:+a.headers.get('X-Hoehe'),n:d.byteLength/12,d:new Uint8Array(d),leer:false}}}catch{}
@@ -131,10 +138,10 @@ let bereit;onmessage=async({data:d})=>{if(d.art==='start'){bereit=(async()=>{({G
 let SF=null;
 async function sonnenFeld(b){if(SF)return SF;const mx=(lo,z)=>(lo+180)/360*2**z*256,my=(la,z)=>(1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2*2**z*256;
  let z=12;if((mx(b[3],z)-mx(b[1],z))*(my(b[0],z)-my(b[2],z))>5e5)z=11;const mpp=156543.034*COS/2**z,M=Math.round(9000/mpp),R=Math.round(1800/mpp);
- const x0=Math.floor(mx(b[1],z))-R,y0=Math.floor(my(b[2],z))-R,w=Math.ceil(mx(b[3],z))+R-x0,h=Math.ceil(my(b[0],z))+R-y0,W=w+2*M,Ho=h+2*M,H=new Float32Array(W*Ho).fill(-500);let max=0;
- for(let ty=Math.floor((y0-M)/256);ty*256<y0-M+Ho;ty++)for(let tx=Math.floor((x0-M)/256);tx*256<x0-M+W;tx++){let F;try{F=await feldZ(z,tx,ty)}catch{continue}
-  for(let j=0;j<256;j++){const y=ty*256+j-y0+M;if(y<0||y>=Ho)continue;for(let i=0;i<256;i++){const x=tx*256+i-x0+M;if(x<0||x>=W)continue;const v=F[j*256+i];H[y*W+x]=v;if(v>max)max=v}}}
- return SF={z,mpp,M,x0,y0,w,h,W,Ho,H,max}}
+ const x0=Math.floor(mx(b[1],z))-R,y0=Math.floor(my(b[2],z))-R,w=Math.ceil(mx(b[3],z))+R-x0,h=Math.ceil(my(b[0],z))+R-y0,W=w+2*M,Ho=h+2*M,H=new Float32Array(W*Ho).fill(-500);let max=0,luecke=false;
+ for(let ty=Math.floor((y0-M)/256);ty*256<y0-M+Ho;ty++)for(let tx=Math.floor((x0-M)/256);tx*256<x0-M+W;tx++){let F=null,k=0;for(;k<4&&!F;k++)try{F=await feldZ(z-k,tx>>k,ty>>k)}catch{}if(k>1||!F)luecke=true;k--;if(!F){if((tx+1)*256>x0&&tx*256<x0+w&&(ty+1)*256>y0&&ty*256<y0+h)throw Error('hoehen');continue}const g=2**k,gx=(tx%g)/g,gy=(ty%g)/g;
+  for(let j=0;j<256;j++){const y=ty*256+j-y0+M;if(y<0||y>=Ho)continue;for(let i=0;i<256;i++){const x=tx*256+i-x0+M;if(x<0||x>=W)continue;const v=k?hoeheIn(F,gx+(i+.5)/256/g,gy+(j+.5)/256/g):F[j*256+i];H[y*W+x]=v;if(v>max)max=v}}}
+ const S={z,mpp,M,x0,y0,w,h,W,Ho,H,max};if(!luecke)SF=S;return S}
 // Verdeckung an einer Stelle: 0 = volle Sonne, 1 = Schatten; am Rand weich
 // x, y zaehlen in Pixelmitten (ganze Zahl = Mitte eines Hoehenwerts); die eigene Hoehe wird wie die der Umgebung zwischen den Werten gemittelt
 function verdeckt(S,x,y,sx,sy,te){const{H,W,Ho,mpp,max}=S,a0=x|0,b0=y|0,p0=x-a0,q0=y-b0,i0=b0*W+a0,h0=(p0||q0?(H[i0]*(1-p0)+H[i0+1]*p0)*(1-q0)+(H[i0+W]*(1-p0)+H[i0+W+1]*p0)*q0:H[i0])+3;let m=-9;for(let d=1.2,s=1;d<9000/mpp;d+=s,s=Math.min(3,s*1.025)){const X=x+sx*d,Y=y+sy*d;if(X<0||Y<0||X>=W-1||Y>=Ho-1)break;const a=X|0,b=Y|0,p=X-a,q=Y-b,i=b*W+a,h=(H[i]*(1-p)+H[i+1]*p)*(1-q)+(H[i+W]*(1-p)+H[i+W+1]*p)*q,D=d*mpp,t=(h-h0)/D;if(t>m){m=t;if(m>te+.02)return 1}if(h0+D*te>max)break}return m<te-.015?0:(m-te+.015)/.035}

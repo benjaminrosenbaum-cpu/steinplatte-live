@@ -26,7 +26,7 @@ const fertig={M:new Map(),n:0,neu:0,alt:0,
  leeren(){this.M.clear();this.n=0}};
 AK.fertig=d=>{fertig.log?.push(d.k);if(d.g>=ganzG)fertig.legen(d.k,d.b,d.g)};
 maplibregl.addProtocol('winter',async(p,ab)=>{const[z,x,y]=teil(p.url),da=await fertig.holen(z,x,y,p.url.endsWith('?u'));if(da)return{data:da};fertig.neu++;const a=await AK.frag({art:'kachel',z,x,y},ab?.signal);if(a.l)fertig.log?.push('luecke '+z+'/'+x+'/'+y);stempel.set(z+'/'+x+'/'+y+(p.url.endsWith('?u')?'u':''),{g:a.g,l:a.l,t:Date.now()});return{data:a.b}});
-maplibregl.addProtocol('hoehe',async p=>{const t=teil(p.url);let b=await A.hoehenBild(...t);if(t[0]>=11)try{const i=await createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'}),c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(i,0,0);i.close();const q=g.getImageData(0,0,256,256),d=q.data,H=new Float32Array(65536);for(let j=0;j<65536;j++)H[j]=d[j*4]*256+d[j*4+1]+d[j*4+2]/256-32768;if(A.zacken(H,t[0])){for(let j=0;j<65536;j++){const h=H[j]+32768;d[j*4]=h>>8;d[j*4+1]=h&255;d[j*4+2]=(h%1)*256;d[j*4+3]=255}g.putImageData(q,0,0);b=await new Promise(o=>c.toBlob(o,'image/png'))||b}}catch{}return{data:await b.arrayBuffer()}});
+maplibregl.addProtocol('hoehe',async p=>{const t=teil(p.url);let b=await A.hoehenBild(...t);if(t[0]>=11)try{const H=await A.hoehenAus(b);if(A.zacken(H,t[0]))b=await A.hoehenPng(H)}catch{}return{data:await b.arrayBuffer()}});
 // ---------- Karte ----------
 const mp=(m,min=0)=>['interpolate',['exponential',2],['zoom'],10,min+m/(MPX/2/2**10),22,m/(MPX/2/2**22)],leer={type:'FeatureCollection',features:[]};
 const box=[GB.getWest(),GB.getSouth(),GB.getEast(),GB.getNorth()],rund={'line-cap':'round','line-join':'round'};

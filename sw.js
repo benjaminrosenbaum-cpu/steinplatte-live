@@ -1,5 +1,5 @@
 // App-Dateien: neueste Fassung, sonst die gespeicherte
-const APP='app-v61';
+const APP='app-v62';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(APP).then(c=>c.addAll(['./','manifest.webmanifest','icon.png','kacheln.json','winter.js','drei.js','flaeche.js','baeume.webp','gelaende.webp','haeuser.webp','modelle.bin','schnee-normal.json','maplibre-5.24.2.js','maplibre-5.24.2.css'].map(u=>new Request(u,{cache:'reload'})))));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x==='kacheln-v1'||x.startsWith('app-')&&x!==APP).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 const zuerst=(name,rq,merken)=>caches.open(name).then(async c=>{const h=await c.match(rq);if(h)return h;const r=await fetch(rq);if(merken&&r.ok)c.put(rq,r.clone());return r});
