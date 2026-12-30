@@ -105,3 +105,124 @@ Mönichkirchen-Mariensee|Niederösterreich|47.48,15.97,47.55,16.06
 Semmering Hirschenkogel|Niederösterreich|47.60,15.80,47.66,15.87
 Mitterbach Gemeindealpe|Niederösterreich|47.79,15.24,47.84,15.32
 Bürgeralpe Mariazell|Steiermark|47.76,15.29,47.80,15.35
+Zermatt|Wallis|45.875,7.616,46.045,7.835|CH
+4 Vallées Verbier|Wallis|46.037,7.173,46.203,7.403|CH
+Arosa Lenzerheide|Graubünden|46.708,9.492,46.831,9.693|CH
+Flims Laax Falera|Graubünden|46.784,9.145,46.888,9.298|CH
+Aletsch Arena|Wallis|46.351,8.007,46.436,8.142|CH
+Obersaxen Mundaun|Graubünden|46.679,9.08,46.773,9.206|CH
+Grindelwald-Wengen|Bern|46.567,7.913,46.631,8.034|CH
+Grindelwald First|Bern|46.611,8.031,46.68,8.098|CH
+Mürren-Schilthorn|Bern|46.541,7.827,46.614,7.941|CH
+Portes du Soleil Schweiz|Wallis|46.149,6.757,46.251,6.881|CH
+Adelboden-Lenk|Bern|46.431,7.449,46.513,7.569|CH
+Betelberg Lenk|Bern|46.42,7.399,46.465,7.446|CH
+Elsigenalp-Metsch|Bern|46.502,7.596,46.538,7.65|CH
+Engstligenalp|Bern|46.421,7.556,46.465,7.59|CH
+Davos Parsenn|Graubünden|46.779,9.779,46.901,9.898|CH
+Davos Jakobshorn|Graubünden|46.735,9.788,46.819,9.89|CH
+Davos Rinerhorn|Graubünden|46.722,9.772,46.775,9.86|CH
+Klosters Madrisa|Graubünden|46.878,9.848,46.936,9.907|CH
+Grimentz-Zinal|Wallis|46.121,7.514,46.203,7.635|CH
+Crans-Montana|Wallis|46.302,7.452,46.378,7.55|CH
+St. Moritz Corviglia|Graubünden|46.458,9.768,46.545,9.876|CH
+Corvatsch-Furtschellas|Graubünden|46.406,9.762,46.481,9.848|CH
+Diavolezza-Lagalb|Graubünden|46.404,9.955,46.448,10.03|CH
+Zuoz|Graubünden|46.592,9.925,46.622,9.965|CH
+Villars-Gryon-Diablerets|Waadt|46.277,7.047,46.359,7.164|CH
+Gstaad Zweisimmen|Bern|46.442,7.259,46.557,7.446|CH
+Gstaad Rougemont Wispile|Bern/Waadt|46.431,7.195,46.51,7.312|CH
+Glacier 3000|Waadt/Bern|46.304,7.171,46.38,7.256|CH
+Flumserberg|St. Gallen|47.053,9.22,47.119,9.312|CH
+Pizol|St. Gallen|46.973,9.4,47.035,9.481|CH
+Toggenburg Chäserrugg|St. Gallen|47.148,9.276,47.206,9.357|CH
+Wildhaus|St. Gallen|47.148,9.298,47.206,9.442|CH
+Saint-Luc Chandolin|Wallis|46.206,7.586,46.267,7.665|CH
+Meiringen-Hasliberg|Bern|46.722,8.166,46.788,8.291|CH
+Saas-Fee|Wallis|46.045,7.882,46.113,7.951|CH
+Saas-Grund|Wallis|46.122,7.918,46.163,8.003|CH
+Savognin|Graubünden|46.551,9.506,46.615,9.606|CH
+Andermatt-Sedrun|Uri/Graubünden|46.614,8.584,46.679,8.752|CH
+Andermatt Gemsstock|Uri|46.585,8.573,46.651,8.638|CH
+Disentis|Graubünden|46.675,8.757,46.73,8.85|CH
+Scuol Motta Naluns|Graubünden|46.789,10.232,46.85,10.346|CH
+Engelberg-Titlis|Obwalden/Nidwalden|46.765,8.359,46.822,8.441|CH
+Belalp|Wallis|46.353,7.951,46.413,8.037|CH
+Anzère|Wallis|46.289,7.374,46.339,7.445|CH
+Sörenberg|Luzern|46.781,7.999,46.836,8.08|CH
+Bürchen-Unterbäch-Eischoll|Wallis|46.231,7.749,46.309,7.842|CH
+Melchsee-Frutt|Obwalden|46.747,8.25,46.808,8.304|CH
+Brigels|Graubünden|46.766,9.051,46.814,9.11|CH
+Elm|Glarus|46.902,9.122,46.94,9.17|CH
+Braunwald|Glarus|46.931,8.974,46.974,9.013|CH
+Leysin|Waadt|46.341,6.99,46.384,7.057|CH
+Les Mosses-La Lécherette|Waadt|46.384,7.063,46.43,7.131|CH
+Evolène|Wallis|46.097,7.423,46.133,7.497|CH
+Arolla|Wallis|46.01,7.436,46.041,7.489|CH
+Hoch-Ybrig|Schwyz|46.991,8.738,47.045,8.817|CH
+Stoos|Schwyz|46.951,8.629,46.996,8.69|CH
+Mythenregion Brunni|Schwyz|47.001,8.661,47.06,8.741|CH
+Sattel-Hochstuckli|Schwyz|47.052,8.626,47.085,8.677|CH
+Leukerbad Torrent|Wallis|46.351,7.615,46.388,7.671|CH
+Torgon|Wallis|46.26,6.795,46.32,6.882|CH
+Lauchernalp Lötschental|Wallis|46.396,7.74,46.437,7.815|CH
+Airolo Pesciüm|Tessin|46.495,8.584,46.53,8.637|CH
+Bosco Gurin|Tessin|46.305,8.439,46.328,8.496|CH
+Carì|Tessin|46.488,8.807,46.518,8.836|CH
+Nara|Tessin|46.45,8.86,46.482,8.928|CH
+San Bernardino|Graubünden|46.444,9.134,46.472,9.205|CH
+Tschiertschen|Graubünden|46.786,9.562,46.831,9.616|CH
+Splügen-Tambo|Graubünden|46.513,9.298,46.555,9.338|CH
+Grüsch-Danusa|Graubünden|46.936,9.612,46.979,9.668|CH
+Hochwang|Graubünden|46.834,9.635,46.869,9.673|CH
+Heinzenberg|Graubünden|46.682,9.338,46.732,9.421|CH
+Vals|Graubünden|46.586,9.089,46.617,9.182|CH
+Bivio|Graubünden|46.429,9.626,46.476,9.664|CH
+Bergün|Graubünden|46.614,9.724,46.635,9.803|CH
+Minschuns Val Müstair|Graubünden|46.621,10.301,46.666,10.347|CH
+Brambrüesch Chur|Graubünden|46.799,9.488,46.853,9.534|CH
+Nax Mont-Noble|Wallis|46.194,7.441,46.231,7.503|CH
+Vercorin|Wallis|46.209,7.503,46.26,7.559|CH
+Ovronnaz|Wallis|46.191,7.102,46.215,7.169|CH
+Grächen|Wallis|46.164,7.833,46.221,7.881|CH
+Bellwald|Wallis|46.423,8.148,46.46,8.182|CH
+Visperterminen|Wallis|46.242,7.894,46.264,7.946|CH
+Les Marecottes|Wallis|46.105,6.971,46.132,7.015|CH
+Vichères-Bavon|Wallis|45.968,7.136,46.008,7.17|CH
+Champex-Lac|Wallis|46.015,7.071,46.037,7.115|CH
+Klewenalp-Stockhütte|Nidwalden|46.893,8.46,46.972,8.531|CH
+Les Bugnenets-Savagnières|Neuenburg/Bern|47.108,6.995,47.141,7.039|CH
+Sainte-Croix Les Rasses|Waadt|46.819,6.509,46.849,6.552|CH
+Jaun|Freiburg|46.589,7.27,46.616,7.303|CH
+Schwarzsee|Freiburg|46.641,7.28,46.676,7.324|CH
+La Berra|Freiburg|46.664,7.146,46.693,7.189|CH
+Moléson|Freiburg|46.541,6.996,46.569,7.047|CH
+Axalp|Bern|46.702,8.027,46.73,8.061|CH
+Kandersteg|Bern|46.488,7.675,46.51,7.722|CH
+Wiriehorn Diemtigtal|Bern|46.583,7.507,46.618,7.553|CH
+Ebenalp-Horn|Appenzell|47.272,9.39,47.307,9.459|CH
+Gröden|Südtirol|46.489,11.647,46.606,11.843|IT
+Seiser Alm|Südtirol|46.504,11.554,46.579,11.696|IT
+Alta Badia|Südtirol|46.504,11.807,46.621,11.977|IT
+Kronplatz|Südtirol|46.685,11.885,46.796,12.019|IT
+Drei Zinnen Dolomiten|Südtirol|46.645,12.267,46.738,12.428|IT
+Klausberg|Südtirol|46.957,11.963,47.0,12.015|IT
+Speikboden|Südtirol|46.909,11.853,46.955,11.947|IT
+Obereggen|Südtirol|46.339,11.512,46.391,11.583|IT
+Carezza|Südtirol|46.39,11.538,46.477,11.623|IT
+Schnalstaler Gletscher|Südtirol|46.746,10.756,46.799,10.817|IT
+Sulden am Ortler|Südtirol|46.481,10.555,46.542,10.636|IT
+Trafoi am Ortler|Südtirol|46.547,10.487,46.581,10.519|IT
+Gitschberg Jochtal|Südtirol|46.804,11.583,46.865,11.697|IT
+Ratschings-Jaufen|Südtirol|46.834,11.275,46.87,11.334|IT
+Schöneben-Haideralm|Südtirol|46.753,10.468,46.828,10.54|IT
+Watles|Südtirol|46.697,10.477,46.73,10.517|IT
+Plose Brixen|Südtirol|46.67,11.672,46.706,11.755|IT
+Schwemmalm|Südtirol|46.522,10.896,46.552,10.963|IT
+Meran 2000|Südtirol|46.66,11.202,46.699,11.312|IT
+Rosskopf Sterzing|Südtirol|46.898,11.378,46.925,11.438|IT
+Reinswald|Südtirol|46.682,11.412,46.711,11.465|IT
+Rittner Horn|Südtirol|46.57,11.438,46.621,11.475|IT
+Ladurns|Südtirol|46.928,11.357,46.959,11.396|IT
+Pfelders|Südtirol|46.774,11.071,46.804,11.115|IT
+Vigiljoch|Südtirol|46.615,11.084,46.649,11.148|IT

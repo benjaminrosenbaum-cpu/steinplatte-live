@@ -1,0 +1,31 @@
+{
+ "hinweis": "Am 29.12.2026 auf den Webseiten der Hütten nachgelesen: alpine_hut = bietet Essen an, selbst = ohne Bewirtung. Schlüssel: Name|Breite auf zwei Stellen.",
+ "h": {
+  "Alois-Günther-Haus|47.57": "alpine_hut",
+  "Alpenrosenhütte|47.42": "alpine_hut",
+  "Ascher Hütte|47.07": "alpine_hut",
+  "Aster's Mountainclub|47.32": "alpine_hut",
+  "Bergrettungshütte|47.41": "selbst",
+  "Dornbirner Hütte|47.41": "alpine_hut",
+  "Dresdner Hütte|47.00": "alpine_hut",
+  "Duisburger Hütte|47.02": "alpine_hut",
+  "Gablonzer Hütte|47.53": "alpine_hut",
+  "Gjaid Alm|47.52": "alpine_hut",
+  "Glungezerhütte|47.21": "alpine_hut",
+  "Hasenaualm – Selbstversorgerhütte Saalbach|47.39": "selbst",
+  "Hochalm|47.22": "alpine_hut",
+  "Hofgasteiner Haus|47.15": "alpine_hut",
+  "Kreuzboden-Hütte|47.23": "alpine_hut",
+  "Krummholzhütte|47.38": "alpine_hut",
+  "Lodge|47.52": "alpine_hut",
+  "Lärchfilzhochalm|47.44": "alpine_hut",
+  "Mitterbergalm|47.41": "selbst",
+  "Naturfreundehaus- Kranabethhütte|47.81": "alpine_hut",
+  "Naturfreundehaus|47.65": "alpine_hut",
+  "Scheibenwaldhütte|47.64": "alpine_hut",
+  "Schmiedhofalm|47.34": "alpine_hut",
+  "Ulmer Hütte|47.15": "alpine_hut",
+  "Zillertaler Schi-Alm|47.27": "alpine_hut",
+  "Zwieselalmhütte|47.54": "alpine_hut"
+ }
+}

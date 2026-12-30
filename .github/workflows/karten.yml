@@ -10,7 +10,7 @@ concurrency: {group: huetten, cancel-in-progress: false}
 jobs:
   sammeln:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - env: {NUR: '${{ inputs.nur }}'}

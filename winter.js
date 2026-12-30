@@ -1,6 +1,14 @@
-// Berechnet auf dem Handy aus Luftbild (basemap.at) und Gelaende (Terrain Tiles) eine Winterkarte mit gezeichneten Baeumen
-const LUFT=(z,x,y)=>`https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/${z}/${y}/${x}.jpeg`;
-const HOEHE=(z,x,y)=>`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
+// Berechnet auf dem Handy aus Luftbild (basemap.at, swisstopo, Land Suedtirol) und Gelaende (Terrain Tiles) eine Winterkarte mit gezeichneten Baeumen
+// Amtliche Luftbilder je Land. Fehlt an der Grenze etwas, fuellt das Bild des Nachbarlandes die Luecke
+const QUELLE={A:(z,x,y)=>`https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/${z}/${y}/${x}.jpeg`,CH:(z,x,y)=>`https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/${z}/${x}/${y}.jpeg`,IT:(z,x,y)=>`https://geoservices.buergernetz.bz.it/mapproxy/root/wmts/p_bz-Orthoimagery:Aerial-2023-RGB/EPSG_3857/${z}/${x}/${y}.png`};
+const RAHMEN={A:[9.4,46.3,17.3,49.1],CH:[5.8,45.7,10.6,47.9],IT:[10.3,46.15,12.55,47.15]};let LAND='A';
+const leer1=(d,j)=>d[j+3]<128||d[j]>251&&d[j+1]>251&&d[j+2]>251;
+async function LUFT(z,x,y){const n=2**z,lo=(x+.5)/n*360-180,la=Math.atan(Math.sinh(Math.PI*(1-2*(y+.5)/n)))*180/Math.PI;let bild=null;
+ for(const l of[LAND,...['A','CH','IT'].filter(l=>l!==LAND)]){const r=RAHMEN[l];if(l!==LAND&&(lo<r[0]||la<r[1]||lo>r[2]||la>r[3]))continue;const d=await kachel(QUELLE[l](z,x,y));if(!d)continue;
+  if(bild){for(let j=0;j<262144;j+=4)if(leer1(bild,j)&&!leer1(d,j)){bild[j]=d[j];bild[j+1]=d[j+1];bild[j+2]=d[j+2];bild[j+3]=255}}else bild=d.slice();
+  let k=0;for(let j=0;j<262144;j+=64)if(leer1(bild,j))k++;if(k<80)break}
+ if(bild)for(let j=0;j<262144;j+=4)if(bild[j+3]<128)bild[j]=bild[j+1]=bild[j+2]=bild[j+3]=255;return bild}
+const HOEHE=(z,x,y)=>kachel(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`);
 const ss=(a,b,x)=>{x=(x-a)/(b-a);x=x<0?0:x>1?1:x;return x*x*(3-2*x)},kl=(x,a,b)=>x<a?a:x>b?b:x;
 const zufall=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const hash=(x,y,k)=>{let h=Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Math.imul(k,2147483647);h=Math.imul(h^h>>>13,1274126177);h=Math.imul(h^h>>>16,2246822519);return((h^h>>>13)>>>0)/4294967296};
@@ -15,7 +23,7 @@ async function kachel(url){if(da.has(url)){const p=da.get(url);da.delete(url);da
  const p=(async()=>{for(let v=0,w=1500;;v++){try{const a=await fetch(url,{mode:'cors',signal:AbortSignal.timeout?.(25000)});if(a.status===404||a.status===400||a.status===204)return null;if(!a.ok)throw 0;const b=await a.blob();geladen+=b.size;if(!/image/.test(b.type)||b.size<200)return null;let m;try{m=await createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none'})}catch{try{m=await createImageBitmap(b)}catch{return null}}const c=new OffscreenCanvas(256,256),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(m,0,0);m.close?.();return g.getImageData(0,0,256,256).data}catch(e){if(v>=7)throw new Error('netz');postMessage({art:'warten'});await new Promise(o=>setTimeout(o,w));w=Math.min(20000,w*2)}}})();
  da.set(url,p);p.catch(()=>da.delete(url));while(da.size>150)da.delete(da.keys().next().value);return p}
 // Rechteck in Weltpixeln der Stufe z einsammeln
-async function feld(fn,z,X,Y,W,H,ziel){const T=[];for(let y=Math.floor(Y/256);y*256<Y+H;y++)for(let x=Math.floor(X/256);x*256<X+W;x++)T.push([x,y,kachel(fn(z,x,y))]);
+async function feld(fn,z,X,Y,W,H,ziel){const T=[];for(let y=Math.floor(Y/256);y*256<Y+H;y++)for(let x=Math.floor(X/256);x*256<X+W;x++)T.push([x,y,fn(z,x,y)]);
  for(const[x,y,p]of T){const d=await p,x0=Math.max(X,x*256),x1=Math.min(X+W,x*256+256),y0=Math.max(Y,y*256),y1=Math.min(Y+H,y*256+256);for(let v=y0;v<y1;v++)for(let u=x0;u<x1;u++)ziel((v-Y)*W+u-X,d,((v-y*256)*256+u-x*256)*4)}}
 // ---------- ein Block: X,Y,W,H in Weltpixeln der Stufe z ----------
 async function block(z,X,Y,W,H,schwelle,baum){const n=W*H,R=new Float32Array(n),G=new Float32Array(n),B=new Float32Array(n),L=new Float32Array(n),leer=new Uint8Array(n);let fehlt=0;
@@ -63,18 +71,21 @@ async function block(z,X,Y,W,H,schwelle,baum){const n=W*H,R=new Float32Array(n),
  return{O:Z,W:W2,H:H2,fehlt:fehlt/n}}
 async function bild(b,x,y,w,h,q){const c=new OffscreenCanvas(w,h),g=c.getContext('2d');g.putImageData(new ImageData(b.O,b.W,b.H),-x,-y);return c.convertToBlob({type:'image/jpeg',quality:q})}
 // Schwelle zwischen dunklem Wald und offener Flaeche aus dem Gebiet selbst bestimmen (Otsu)
-async function schwelle(z,T){const h=new Float64Array(256);let n=0;await Promise.all(T.map(async([x,y])=>{const d=await kachel(LUFT(z,x,y));if(!d)return;const L=new Float32Array(65536);for(let i=0;i<65536;i++)L[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];const m=weich(L,256,256,2.5);for(let i=0;i<65536;i+=5)if(m[i]<200&&d[i*4+1]>=d[i*4]-4){h[m[i]|0]++;n++}}));
+async function schwelle(z,T){const h=new Float64Array(256);let n=0;await Promise.all(T.map(async([x,y])=>{const d=await LUFT(z,x,y);if(!d)return;const L=new Float32Array(65536);for(let i=0;i<65536;i++)L[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];const m=weich(L,256,256,2.5);for(let i=0;i<65536;i+=5)if(m[i]<200&&d[i*4+1]>=d[i*4]-4){h[m[i]|0]++;n++}}));
  if(n<5000)return 62;let s=0,sb=0,wb=0,best=0,t=62;for(let i=0;i<256;i++)s+=i*h[i];for(let i=0;i<256;i++){wb+=h[i];if(!wb||wb===n)continue;sb+=i*h[i];const a=sb/wb,b=(s-sb)/(n-wb),v=wb*(n-wb)*(a-b)**2;if(v>best){best=v;t=i}}return kl(t,50,92)}
 
 // Nahstufe: ein Kartenstueck der Stufe 17 aus dem feinsten Luftbild (rund 40 cm je Bildpunkt)
 async function nahstueck(a){const kiste=await caches.open(a.kiste),u=new URL(`${a.ordner}/foto17/${a.x}/${a.y}.jpg`,a.basis).href;if(await kiste.match(u))return{da:true};const r=40,b=await block(18,a.x*512-r,a.y*512-r,512+2*r,512+2*r,a.schwelle,true);if(b.fehlt>.15)return{leer:true};await kiste.put(u,new Response(await bild(b,r,r,512,512,.8),{headers:{'Content-Type':'image/jpeg'}}));return{neu:true}}
-onmessage=async e=>{const a=e.data;if(a.nah){try{postMessage({art:'nah',x:a.x,y:a.y,...await nahstueck(a)})}catch{postMessage({art:'nah',x:a.x,y:a.y,fehler:true})}return}try{
+// Dasselbe fuer die mittlere Hoehe: vier Kartenstuecke der Stufe 16, wie sie sonst nur entlang der Pisten berechnet werden
+async function mittelstueck(a){const kiste=await caches.open(a.kiste),U=[];for(let j=0;j<2;j++)for(let i=0;i<2;i++)U.push([new URL(`${a.ordner}/foto/${a.x*2+i}/${a.y*2+j}.jpg`,a.basis).href,i,j]);if((await Promise.all(U.map(u=>kiste.match(u[0])))).every(Boolean))return{da:true};
+ const r=26,b=await block(16,a.x*512-r,a.y*512-r,512+2*r,512+2*r,a.schwelle,true);if(b.fehlt>.15)return{leer:true};for(const[u,i,j]of U)await kiste.put(u,new Response(await bild(b,2*r+i*512,2*r+j*512,512,512,.72),{headers:{'Content-Type':'image/jpeg'}}));return{neu:true}}
+onmessage=async e=>{const a=e.data;LAND=QUELLE[a.land]?a.land:'A';if(a.nah){try{postMessage({art:'nah',x:a.x,y:a.y,mittel:a.mittel,...await(a.mittel?mittelstueck:nahstueck)(a)})}catch{postMessage({art:'nah',x:a.x,y:a.y,mittel:a.mittel,fehler:true})}return}try{
  const kiste=await caches.open(a.kiste),da0=new Set((await kiste.keys()).map(r=>r.url)),voll=u=>new URL(u,a.basis).href,rein=(u,b)=>kiste.put(voll(u),new Response(b,{headers:{'Content-Type':'image/jpeg'}}));
  let t=a.schwelle;if(!t){t=await schwelle(a.gz,a.probe);postMessage({art:'schwelle',t})}
  let n=0;const melde=(u,b)=>postMessage({art:'fertig',u,b,n:++n,geladen});
  if(a.vorab&&!da0.has(voll(a.vorab.u))){const v=a.vorab,b=await block(v.z,v.x,v.y,v.w,v.h,t,false),B=await bild(b,0,0,v.w,v.h,.8);await rein(v.u,B);postMessage({art:'vorab',u:v.u,b:B})}
  for(const g of a.grund){if(da0.has(voll(g.u))){melde(g.u);continue}const r=24,b=await block(a.gz,g.x*256-r,g.y*256-r,g.w*256+2*r,g.h*256+2*r,t,false),B=await bild(b,r,r,g.w*256,g.h*256,.8);await rein(g.u,B);melde(g.u,B)}
- const holen=f=>{if(f)for(let y=-1;y<3;y++)for(let x=-1;x<3;x++)kachel(LUFT(16,f[0]+x,f[1]+y)).catch(()=>{})};
+ const holen=f=>{if(f)for(let y=-1;y<3;y++)for(let x=-1;x<3;x++)LUFT(16,f[0]+x,f[1]+y).catch(()=>{})};
  for(let nr=0;nr<a.fein.length;nr++){const f=a.fein[nr];const U=[];for(let j=0;j<2;j++)for(let i=0;i<2;i++)U.push([`${a.ordner}/foto/${f[0]+i}/${f[1]+j}.jpg`,i,j]);if(U.every(q=>da0.has(voll(q[0])))){melde(U[0][0]);continue}
   const r=26;holen(a.fein[nr+1]);const b=await block(16,f[0]*256-r,f[1]*256-r,512+2*r,512+2*r,t,true);for(const[u,i,j]of U)await rein(u,await bild(b,2*r+i*512,2*r+j*512,512,512,.72));melde(U[0][0])}
  postMessage({art:'ende',geladen})}catch(x){postMessage({art:'fehler',text:String(x?.name||'')+' '+String(x?.message||x)})}};
