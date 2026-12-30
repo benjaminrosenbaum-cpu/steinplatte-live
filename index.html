@@ -1112,8 +1112,8 @@ const zeichen=o=>`<svg viewBox="0 0 24 24"><path d="${o==null?'M5 12h14':o?'m4 1
 const LSTAT='https://raw.githubusercontent.com/benjaminrosenbaum-cpu/steinplatte-live/liftstatus/';
 const LART={gondola:'Gondelbahn',cable_car:'Seilbahn',mixed_lift:'Kombibahn',chair_lift:'Sessellift',drag_lift:'Schlepplift','t-bar':'Schlepplift','j-bar':'Schlepplift',platter:'Tellerlift',rope_tow:'Seillift',magic_carpet:'Förderband'};
 if(!ST){const a=$('llink');a.href='https://www.google.com/search?q='+encodeURIComponent('Skigebiet '+G.name+' geöffnete Lifte Liftstatus');a.textContent='Liftstatus im Internet suchen';$('tst').hidden=true;$('t140').hidden=false;if(/Vorarlberg/.test(G.land)){$('t140').href='tel:144';$('t140').textContent=/Tirol/.test(G.land)?'Bergrettung: Tirol 140, Vorarlberg 144':'Bergrettung: 144'}
- // Schweiz: Sanitaet 144 und Rega 1414. Suedtirol: alles laeuft ueber 112
- if(LAND==='CH'){$('t140').href='tel:144';$('t140').textContent='Rettung: 144';$('tst').href='tel:1414';$('tst').textContent='Rega (Luftrettung): 1414';$('tst').hidden=false;$('wlawine').href='https://www.slf.ch/de/lawinenbulletin-und-schneesituation/'}if(LAND==='IT')$('t140').hidden=true}
+ // Schweiz: Sanitaet 144 und Rega 1414, im Wallis nur 144 (KWRO, laut Rega). Suedtirol: alles laeuft ueber 112
+ if(LAND==='CH'){$('t140').href='tel:144';$('t140').textContent='Rettung: 144';$('tst').href='tel:1414';$('tst').textContent='Rega (Luftrettung): 1414';$('tst').hidden=/Wallis/.test(G.land);$('wlawine').href='https://www.slf.ch/de/lawinenbulletin-und-schneesituation/'}if(LAND==='IT')$('t140').hidden=true}
 function liftZeigen(){const f=frisch(),L1=$('lliste');L1.textContent='';let R=ANLAGEN;
  if(!ST){const Z=zuordnung(),art=new Map(),da=new Set();for(const[n,z]of ANLAGEN){const q=Z.get(n);if(q)for(const x of q.n){da.add(x);art.set(x,z)}}
   if(f&&lstat)R=[...Object.keys(lstat.lifte).filter(n=>!lstat.geteilt||da.has(n)).map(n=>[n,art.get(n)||'']),...ANLAGEN.filter(a=>!Z.has(a[0]))]}
