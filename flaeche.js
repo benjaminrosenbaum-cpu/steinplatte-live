@@ -2,7 +2,7 @@
 let GZ,X0,Y0,GW,GH,ORD,ST,COS,DZ,VOLL=12,UE,BASIS,kiste,hKiste,A,bloecke,SPERR=[],naechste=0;const offen=new Map();
 const leinwand=(w,h)=>new OffscreenCanvas(w,h),adr=u=>new URL(u,BASIS).href;
 const fragen=u=>new Promise(ja=>{const i=++naechste;offen.set(i,ja);postMessage({art:'bild',i,u})});
-async function ausKiste(u){try{if(kiste){const a=await kiste.match(adr(u),{ignoreVary:true,ignoreSearch:true});return a?await a.blob():null}}catch{}return fragen(u)}
+async function ausKiste(u){try{if(kiste){const a=await kiste.match(adr(u),{ignoreVary:true});return a?await a.blob():null}}catch{}return fragen(u)}
 async function hoehenBild(z,x,y){const k=adr(`hoehe/${z}/${x}/${y}.png`);try{const a=await hKiste?.match(k);if(a)return await a.blob()}catch{}
  let b;for(let v=0;;v++)try{const a=await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`,{signal:AbortSignal.timeout?.(12000)});if(!a.ok)throw Error('hoehe');b=await a.blob();break}catch(e){if(v>1)throw e;await new Promise(o=>setTimeout(o,700*(v+1)))}try{await hKiste?.put(k,new Response(b,{headers:{'Content-Type':'image/png'}}))}catch{}return b}
 // Messfehler in den freien Hoehendaten: nadelspitze Tuerme, die rundum in 115 m Abstand mindestens 150 m abfallen, gibt es nicht. Durch die Umgebung ersetzen
@@ -20,12 +20,12 @@ async function hoehenAus(b){try{const{w,h,n,d}=await pngLesen(b);if(w!==256||h!=
  let i;try{i=await createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})}catch{i=await createImageBitmap(b)}const c=leinwand(256,256),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(i,0,0);i.close();const d=g.getImageData(0,0,256,256).data,H=new Float32Array(65536);for(let j=0;j<65536;j++)H[j]=d[j*4]*256+d[j*4+1]+d[j*4+2]/256-32768;return H}
 const hM=new Map();function feldZ(z,x,y){const k=z+'/'+x+'/'+y;if(hM.has(k)){const p=hM.get(k);hM.delete(k);hM.set(k,p);return p}
  const p=(async()=>{const H=await hoehenAus(await hoehenBild(z,x,y));zacken(H,z);return H})();
- hM.set(k,p);p.catch(()=>hM.delete(k));while(hM.size>40)hM.delete(hM.keys().next().value);return p}
+ hM.set(k,p);p.catch(()=>hM.delete(k));while(hM.size>24)hM.delete(hM.keys().next().value);return p}
 const hoeheIn=(H,u,v)=>{const x=Math.max(0,Math.min(254.999,u*256-.5)),y=Math.max(0,Math.min(254.999,v*256-.5)),a=x|0,b=y|0,p=x-a,q=y-b,i=b*256+a;return(H[i]*(1-p)+H[i+1]*p)*(1-q)+(H[i+256]*(1-p)+H[i+257]*p)*q};
 async function hoehe(X,Y,g){const n=2**DZ,x=Math.floor(X*n),y=Math.floor(Y*n),H=await feldZ(DZ,x,y);return(u,v)=>hoeheIn(H,(X+u*g)*n-x,(Y+v*g)*n-y)}
-const bm=new Map(),bild=(u,max)=>{if(bm.has(u)){const p=bm.get(u);bm.delete(u);bm.set(u,p);return p}
+const altB=[];const bm=new Map(),bild=(u,max)=>{if(bm.has(u)){const p=bm.get(u);bm.delete(u);bm.set(u,p);return p}
  const p=A.ausKiste(u).then(b=>b?createImageBitmap(b):null).catch(()=>null);bm.set(u,p);p.then(b=>{if(!b)bm.delete(u)});
- while(bm.size>max){bm.delete(bm.keys().next().value)}return p};
+ while(bm.size>max){const k=bm.keys().next().value;altB.push(bm.get(k));bm.delete(k)}return p};
 const nahU=(x,y)=>`${ORD}/foto17/${x}/${y}.jpg`,feinU=(x,y)=>ST?`bild/foto/${x}/${y}.webp`:`${ORD}/foto/${x}/${y}.jpg`;
 // ---------- Schneelage: unterhalb der Schneegrenze kommen Wiesen und Wald in Winterfarben ohne Schnee heraus ----------
 // SCHN: h Hoehenstufen in Metern, d Schneehoehe in cm, g wie gruen die Wiesen zu dieser Jahreszeit sind (0 braun bis 1 gruen)
@@ -104,7 +104,9 @@ const landM=new Map();async function landschaft(z,x,y,S){const k=z+'/'+x+'/'+y;i
 // Eine Kachel der Stufe 15 (rund 800 m). Die Baeume sind gemischt, so reicht fuer die Ferne der vordere Teil der Liste
 // Fertig bepflanzte Kacheln liegen beim Gebiet im Handyspeicher. Die Pruefzahl aendert sich mit Pisten, Haeusern und Luftbild
 async function pruefzahl(x,y){let h=2166136261;const m=v=>{h=Math.imul(h^v,16777619)};m(8);m(UE*100);m(DZ);for(const{p,b,k}of SPERR){if(k[2]<x-.06||k[0]>x+1.06||k[3]<y-.06||k[1]>y+1.06)continue;m(b);for(let i=0;i<p.length;i++)m(Math.round((p[i]-(i&1?y:x))*4096))}
- for(let i=0;i<4;i++)m(await kiste.match(adr(feinU(x*2+(i&1),y*2+(i>>1))),{ignoreVary:true,ignoreSearch:true})?7:3);return String(h>>>0)}
+ for(let i=0;i<4;i++)m(await kiste.match(adr(feinU(x*2+(i&1),y*2+(i>>1))),{ignoreVary:true})?7:3);return String(h>>>0)}
+// Alle schon bepflanzten Kacheln auf einmal aus dem Speicher holen, damit der Wald beim Oeffnen sofort steht
+async function gepflanzt(l){if(!kiste)return[];const R=[];for(let i=0;i<l.length;i+=48)R.push(...await Promise.all(l.slice(i,i+48).map(async([x,y])=>{try{const a=await kiste.match(adr(`baum/${x}/${y}`));if(!a||a.headers.get('X-Pruef')!==await pruefzahl(x,y))return null;const d=await a.arrayBuffer();return{x:x*2,y:y*2,h:+a.headers.get('X-Hoehe'),n:d.byteLength/12,d:new Uint8Array(d),leer:false}}catch{return null}})));return R}
 const N=112;async function pflanzen(x,y){const ort=adr(`baum/${x}/${y}`);let pz;
  if(kiste)try{pz=await pruefzahl(x,y);const a=await kiste.match(ort);if(a&&a.headers.get('X-Pruef')===pz){const d=await a.arrayBuffer();return{x:x*2,y:y*2,h:+a.headers.get('X-Hoehe'),n:d.byteLength/12,d:new Uint8Array(d),leer:false}}}catch{}
  const c=await winter(15,x,y,true),k=leinwand(N,N),g=k.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(c,0,0,N,N);const D=g.getImageData(0,0,N,N).data,me=1/(40075016.7*COS)*65536,P=[];
@@ -124,9 +126,11 @@ const N=112;async function pflanzen(x,y){const ort=adr(`baum/${x}/${y}`);let pz;
  return{x:x*2,y:y*2,h:hm,n:P.length,d:F,leer}}
 // ---------- Auftraege der Reihe nach, abgebrochene werden uebersprungen ----------
 const auftrag=[];let laeuft=false;
-async function los(){if(laeuft)return;laeuft=true;while(auftrag.length){
+// Nichts mehr zu tun: Arbeitsspeicher zurueckgeben, die fertigen Stuecke liegen ja verpackt bereit
+let ruheT=0;const ruhe=()=>{clearTimeout(ruheT);ruheT=setTimeout(()=>{if(laeuft)return;for(const p of[...altB.splice(0),...bm.values()])p.then(b=>b?.close());bm.clear();hM.clear();landM.clear()},4000)};
+async function los(){if(laeuft)return;laeuft=true;while(auftrag.length){for(const p of altB.splice(0))p.then(b=>b?.close());
  // grobe Kartenstuecke zuerst, damit nie eine Luecke steht; bei gleicher Stufe das zuletzt gewuenschte
- let w=0;for(let i=1;i<auftrag.length;i++){const p=auftrag[i],q=auftrag[w];if(p.art==='kachel'&&q.art==='kachel'&&p.z<=q.z)w=i}const a=auftrag.splice(w,1)[0];try{if(a.art==='kachel'){const g=GEN;luecke=false;const b=await winter(a.z,a.x,a.y),l=luecke;let k=null;if(!l)try{k=leinwand(512,512);k.getContext('2d').drawImage(b,0,0)}catch{k=null}postMessage({i:a.i,b,g,l},[b]);k?.convertToBlob({type:'image/jpeg',quality:.93}).then(b=>postMessage({art:'fertig',k:a.z+'/'+a.x+'/'+a.y,b,g})).catch(()=>{})}else if(a.art==='sonne'||a.art==='zeiten'||a.art==='haenge'){postMessage({i:a.i,r:await(a.art==='sonne'?sonne(a):a.art==='haenge'?haenge(a):sonnenzeiten(a))})}else{const g=GEN,t=await pflanzen(a.x,a.y);t.g=g;postMessage({i:a.i,t},[t.d.buffer])}}catch(e){postMessage({i:a.i,f:String(e)})}}laeuft=false}
+ let w=0;for(let i=1;i<auftrag.length;i++){const p=auftrag[i],q=auftrag[w];if(p.art==='kachel'&&q.art==='kachel'&&p.z<=q.z)w=i}const a=auftrag.splice(w,1)[0];try{if(a.art==='kachel'){const g=GEN;luecke=false;const b=await winter(a.z,a.x,a.y),l=luecke;let k=null;if(!l)try{k=leinwand(512,512);k.getContext('2d').drawImage(b,0,0)}catch{k=null}if(a.vor){/* auf Vorrat: nur verpackt ablegen, noch nicht anzeigen */b.close();const p=k?await k.convertToBlob({type:'image/jpeg',quality:.93}).catch(()=>null):null;postMessage({i:a.i,p,g,l:l||!p});continue}postMessage({i:a.i,b,g,l},[b]);k?.convertToBlob({type:'image/jpeg',quality:.93}).then(b=>postMessage({art:'fertig',k:a.z+'/'+a.x+'/'+a.y,b,g})).catch(()=>{})}else if(a.art==='sonne'||a.art==='zeiten'||a.art==='haenge'){postMessage({i:a.i,r:await(a.art==='sonne'?sonne(a):a.art==='haenge'?haenge(a):sonnenzeiten(a))})}else if(a.art==='gepflanzt'){const g=GEN,T=(await gepflanzt(a.l)).map(t=>t&&Object.assign(t,{g}));postMessage({i:a.i,T},T.filter(Boolean).map(t=>t.d.buffer))}else{const g=GEN,t=await pflanzen(a.x,a.y);t.g=g;postMessage({i:a.i,t},[t.d.buffer])}}catch(e){postMessage({i:a.i,f:String(e)})}}laeuft=false;ruhe()}
 let bereit;onmessage=async({data:d})=>{if(d.art==='start'){bereit=(async()=>{({GZ,X0,Y0,GW,GH,ORD,ST,COS,DZ,VOLL,UE,BASIS,bloecke}=d);A={ausKiste,feldZ,hoeheIn,vorab:d.vorab};try{if(d.kiste)kiste=await caches.open(d.kiste)}catch{}try{hKiste=await caches.open('hoehe-v1')}catch{}})();return}
  if(d.art==='sperr'){SPERR=d.l;return}if(d.art==='bild'){offen.get(d.i)?.(d.b);offen.delete(d.i);return}
  if(d.art==='weg'){const k=auftrag.findIndex(a=>a.i===d.i);if(k>=0)auftrag.splice(k,1);return}

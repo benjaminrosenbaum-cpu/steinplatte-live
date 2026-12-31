@@ -9,7 +9,13 @@ const arbeiter=voll=>{const w=new Worker('flaeche.js'),O=new Map();let n=0;w.onm
   w.onerror=e=>{for(const o of O.values())o[1](Error('Arbeiter: '+e.message));O.clear()};
   w.postMessage({art:'start',GZ,X0,Y0,GW,GH,ORD,ST,COS,DZ,UE,VOLL:voll,BASIS:location.href.split(/[?#]/)[0],bloecke,vorab:A.vorab,kiste:A.kisteName()});
   const R={w,frag:(d,ab)=>new Promise((ja,nein)=>{const i=++n;O.set(i,[ja,nein]);ab?.addEventListener('abort',()=>{if(O.delete(i)){w.postMessage({art:'weg',i});nein(new DOMException('ab','AbortError'))}});w.postMessage({...d,i})}),offen:()=>O.size};return R};
-const AK=arbeiter(12),AB=arbeiter(6);
+const AB=arbeiter(6);
+// Kartenstuecke rechnen mehrere Arbeiter nebeneinander. Die Reihenfolge legt eine gemeinsame Liste fest: erst was gerade zu sehen ist (grobe Stuecke zuerst), danach der Vorrat.
+// Jeder Arbeiter bekommt nur wenig auf einmal, damit Dringendes nie hinter dem Vorrat warten muss
+const kerne=navigator.hardwareConcurrency||2,apfel=/iPhone|iPad/.test(navigator.userAgent)||/Mac/.test(navigator.platform||'')&&navigator.maxTouchPoints>1;/* iPhones nennen ihre Kerne nicht ehrlich; alle mit OffscreenCanvas haben sechs */
+const AK=(()=>{const n=!('OffscreenCanvas'in window)?1:apfel||kerne>=6?3:kerne>=4?2:1,P=Array.from({length:n},()=>arbeiter(n>1?4:12)),L=[],zahl=new Map(P.map(p=>[p,0]));
+ const pump=()=>{for(;L.length;){let w=0;for(let i=1;i<L.length;i++){const a=L[i],b=L[w];if(!!a.d.vor!==!!b.d.vor?!a.d.vor:a.d.vor?false:a.d.z<=b.d.z)w=i}const a=L[w],p=P.reduce((x,y)=>zahl.get(y)<zahl.get(x)?y:x);if(zahl.get(p)>=(a.d.vor?1:2))return;L.splice(w,1);zahl.set(p,zahl.get(p)+1);const frei=()=>{zahl.set(p,zahl.get(p)-1);pump()};a.d.r=true;p.frag(a.d,a.ab).then(x=>{frei();a.ja(x)},e=>{frei();a.nein(e)})}};
+ return{n,w:{postMessage:m=>{for(const p of P)p.w.postMessage(m)}},frag:(d,ab)=>new Promise((ja,nein)=>{const a={d,ab,ja,nein};L.push(a);ab?.addEventListener('abort',()=>{const i=L.indexOf(a);if(i>=0){L.splice(i,1);nein(new DOMException('ab','AbortError'))}});pump()}),offen:()=>L.length+[...zahl.values()].reduce((a,b)=>a+b),set fertig(f){for(const p of P)p.fertig=f}}})();
 // Licht zur Uhrzeit: Richtung zur Sonne (x nach Osten, y nach Sueden, z nach oben), Kraft der Schattierung, Farbe der Baeume
 const richtung=w=>{if(!w||w.el<-.05)return[-.819*Math.cos(.62),-.574*Math.cos(.62),Math.sin(.62)];const e=Math.max(.5,w.el);return[Math.sin(w.az)*Math.cos(e),-Math.cos(w.az)*Math.cos(e),Math.sin(e)]};
 const licht={v:[0,0,1],k:1,fa:[1,1,1]},setzLicht=w=>{const v=richtung(w),k=w?1-.45*w.kb:1,neu=v[0]*licht.v[0]+v[1]*licht.v[1]+v[2]*licht.v[2]<.993||Math.abs(k-licht.k)>.12;if(neu){licht.v=v;licht.k=k;AK.w.postMessage({art:'licht',v,k})}return neu};setzLicht(A.licht());
@@ -19,13 +25,16 @@ const schnee={hoehe:[-9e3,-8e3],s:null,setz(s){const a=this.s,neu=!!s!==!!a||!!s
 const stempel=new Map(),neues=[];let gen=0,ganzG=0;const FAB=GZ<14?13:14;
 const veraltet=(z,x,y,u)=>{const s=stempel.get(z+'/'+x+'/'+y+(u?'u':''));return s?altStand(s,z,x,y):false},altStand=(s,z,x,y)=>{if(s.g<ganzG||s.l&&Date.now()-s.t>8000)return true;for(const n of neues){if(n.g<=s.g||z<n.ab)continue;const f=2**(z-n.z);if(x<(n.x+n.w)*f&&x+1>n.x*f&&y<(n.y+n.h)*f&&y+1>n.y*f)return true}return false};
 const teil=u=>u.split('://')[1].split('?')[0].split('/').map(Number);
-// Fertig gemalte Kartenstuecke bleiben klein verpackt im Speicher (hoechstens 40 MB): beim Rein- und Rauszoomen wird jedes Stueck nur einmal berechnet, danach nur noch ausgepackt
+// Fertig gemalte Kartenstuecke bleiben klein verpackt im Speicher (hoechstens 64 MB): beim Rein- und Rauszoomen wird jedes Stueck nur einmal berechnet, danach nur noch ausgepackt
 const fertig={M:new Map(),n:0,neu:0,alt:0,
- legen(k,b,g){const a=this.M.get(k);if(a){this.n-=a.b.size;this.M.delete(k)}this.M.set(k,{b,g});this.n+=b.size;for(const[q,v]of this.M){if(this.n<4e7)break;this.M.delete(q);this.n-=v.b.size}},
+ legen(k,b,g){const a=this.M.get(k);if(a){this.n-=a.b.size;this.M.delete(k)}this.M.set(k,{b,g});this.n+=b.size;for(const[q,v]of this.M){if(this.n<6.4e7)break;this.M.delete(q);this.n-=v.b.size}},
  async holen(z,x,y,u){const k=z+'/'+x+'/'+y+(u?'u':''),a=this.M.get(k)||this.M.get(z+'/'+x+'/'+y+(u?'':'u'));if(!a||!a.b)return null;const s={g:a.g,l:false,t:Date.now()};if(altStand(s,z,x,y))return null;try{const i=await createImageBitmap(a.b);stempel.set(k,s);const q=this.M.get(k);if(q===a){this.M.delete(k);this.M.set(k,a)}this.alt++;return i}catch{return null}},
+ hat(z,x,y){const k=z+'/'+x+'/'+y,a=this.M.get(k)||this.M.get(k+'u');return!!a&&!altStand({g:a.g,l:false,t:0},z,x,y)},
  leeren(){this.M.clear();this.n=0}};
 AK.fertig=d=>{fertig.log?.push(d.k);if(d.g>=ganzG)fertig.legen(d.k,d.b,d.g)};
-maplibregl.addProtocol('winter',async(p,ab)=>{const[z,x,y]=teil(p.url),da=await fertig.holen(z,x,y,p.url.endsWith('?u'));if(da)return{data:da};fertig.neu++;const a=await AK.frag({art:'kachel',z,x,y},ab?.signal);if(a.l)fertig.log?.push('luecke '+z+'/'+x+'/'+y);stempel.set(z+'/'+x+'/'+y+(p.url.endsWith('?u')?'u':''),{g:a.g,l:a.l,t:Date.now()});return{data:a.b}});
+// Ein Kartenstueck auf Vorrat rechnen: es liegt danach fertig bereit und erscheint beim Hinzoomen oder Schieben sofort
+const imBau=new Map(),fehlV=new Map(),/* ohne vollstaendige Bilder: erst nach einer Minute wieder versuchen */aufVorrat=(z,x,y)=>{const k=z+'/'+x+'/'+y;if(fertig.hat(z,x,y))return Promise.resolve(true);let p=imBau.get(k);if(!p){const d={art:'kachel',z,x,y,vor:true};p=AK.frag(d).then(a=>{if(a.l||!a.p){fehlV.set(k,Date.now());return false}if(a.g<ganzG)return false;fertig.legen(k,a.p,a.g);fertig.vor=(fertig.vor||0)+1;return true}).catch(()=>false).finally(()=>imBau.delete(k));p.d=d;imBau.set(k,p)}return p};
+maplibregl.addProtocol('winter',async(p,ab)=>{const[z,x,y]=teil(p.url);const bau=imBau.get(z+'/'+x+'/'+y);if(bau?.d.r)await bau;/* wird gerade gerechnet: abwarten statt doppelt */const da=await fertig.holen(z,x,y,p.url.endsWith('?u'));if(da)return{data:da};if(ab?.signal?.aborted)throw new DOMException('ab','AbortError');fertig.neu++;const a=await AK.frag({art:'kachel',z,x,y},ab?.signal);if(a.l)fertig.log?.push('luecke '+z+'/'+x+'/'+y);stempel.set(z+'/'+x+'/'+y+(p.url.endsWith('?u')?'u':''),{g:a.g,l:a.l,t:Date.now()});return{data:a.b}});
 maplibregl.addProtocol('hoehe',async p=>{const t=teil(p.url);let b=await A.hoehenBild(...t);if(t[0]>=11)try{const H=await A.hoehenAus(b);if(A.zacken(H,t[0]))b=await A.hoehenPng(H)}catch{}return{data:await b.arrayBuffer()}});
 // ---------- Karte ----------
 const mp=(m,min=0)=>['interpolate',['exponential',2],['zoom'],10,min+m/(MPX/2/2**10),22,m/(MPX/2/2**22)],leer={type:'FeatureCollection',features:[]};
@@ -76,7 +85,7 @@ const map=new maplibregl.Map({container:'map3d',attributionControl:false,pixelRa
   hoehe:{type:'raster-dem',tiles:['hoehe://{z}/{x}/{y}'],encoding:'terrarium',tileSize:256,minzoom:6,maxzoom:DZ},
   winter:{type:'raster',tiles:['winter://{z}/{x}/{y}'],tileSize:Math.min(2,devicePixelRatio||1)>1.4?300:512,minzoom:5,maxzoom:17},
   uebersicht:{type:'raster',tiles:['winter://{z}/{x}/{y}?u'],tileSize:512,minzoom:5,maxzoom:Math.max(8,Math.floor(start.zoom)-1)},
-  pisten:{type:'geojson',data:leer,tolerance:.4},nr:{type:'geojson',data:leer,tolerance:0},gipfel:{type:'geojson',data:leer,tolerance:0},hang:{type:'image',url:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',coordinates:[[box[0],box[3]],[box[2],box[3]],[box[2],box[1]],[box[0],box[1]]]},pfeile:{type:'geojson',data:leer,tolerance:0},lifte:{type:'geojson',data:leer},spur:{type:'geojson',data:leer},hell:{type:'geojson',data:leer,tolerance:.1},haus:{type:'geojson',data:leer,tolerance:0},schilder:{type:'geojson',data:leer},sonne:{type:'image',url:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',coordinates:[[box[0],box[3]],[box[2],box[3]],[box[2],box[1]],[box[0],box[1]]]}},
+  pisten:{type:'geojson',data:leer,tolerance:.4},nr:{type:'geojson',data:leer,tolerance:0,maxzoom:12},gipfel:{type:'geojson',data:leer,tolerance:0,maxzoom:12},hang:{type:'image',url:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',coordinates:[[box[0],box[3]],[box[2],box[3]],[box[2],box[1]],[box[0],box[1]]]},pfeile:{type:'geojson',data:leer,tolerance:0},lifte:{type:'geojson',data:leer},spur:{type:'geojson',data:leer},hell:{type:'geojson',data:leer,tolerance:.1},haus:{type:'geojson',data:leer,tolerance:0},schilder:{type:'geojson',data:leer,maxzoom:12},sonne:{type:'image',url:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',coordinates:[[box[0],box[3]],[box[2],box[3]],[box[2],box[1]],[box[0],box[1]]]}},
   layers:[{id:'schnee',type:'background',paint:{'background-color':'#e6eef5'}},
   {id:'uebersicht',type:'raster',source:'uebersicht',paint:{'raster-fade-duration':0}}, // bleibt immer geladen: darunter ist nie etwas leer
   {id:'winter',type:'raster',source:'winter',paint:{'raster-fade-duration':0}},
@@ -146,11 +155,12 @@ vec3 gdd(vec3 c){
  w:[700,1.15,.75],
  async laden(gl,c){const B=await createImageBitmap(await(await fetch(new URL('gelaende.webp',document.baseURI).href)).blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}),n=B.width/2,L=B.height/n,k=document.createElement('canvas');k.width=B.width;k.height=n;const g=k.getContext('2d',{willReadFrequently:true});const T=gl.createTexture(),setz=()=>{c.activeTexture.set(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D_ARRAY,T);c.pixelStoreUnpack?.set(4);c.pixelStoreUnpackPremultiplyAlpha?.set(false);c.pixelStoreUnpackFlipY?.set(false)};
   setz();gl.texStorage3D(gl.TEXTURE_2D_ARRAY,Math.log2(n)+1,gl.RGBA8,n,n,L);c.activeTexture.set(gl.TEXTURE0);
-  for(let i=0;i<L;i++){g.drawImage(B,0,-i*n);const d=g.getImageData(0,0,n*2,n).data,o=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0,a=y*n*8,b=y*n*4;x<n;x++,a+=4,b+=4){o[b]=d[a];o[b+1]=d[a+1];o[b+2]=d[a+2];o[b+3]=d[a+n*4]}if(aus||gl.isContextLost())return;setz();gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,n,n,1,gl.RGBA,gl.UNSIGNED_BYTE,o);c.activeTexture.set(gl.TEXTURE0);await warte(40)}
+  for(let i=0;i<L;i++){g.drawImage(B,0,-i*n);const d=g.getImageData(0,0,n*2,n).data,o=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0,a=y*n*8,b=y*n*4;x<n;x++,a+=4,b+=4){o[b]=d[a];o[b+1]=d[a+1];o[b+2]=d[a+2];o[b+3]=d[a+n*4]}if(aus||gl.isContextLost())return;setz();gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,n,n,1,gl.RGBA,gl.UNSIGNED_BYTE,o);c.activeTexture.set(gl.TEXTURE0);await warte(gezeigt?40:0)}
   B.close();setz();gl.generateMipmap(gl.TEXTURE_2D_ARRAY);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_2D_ARRAY,a,b);const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D_ARRAY,an.TEXTURE_MAX_ANISOTROPY_EXT,4);c.activeTexture.set(gl.TEXTURE0);this.tex=T;map.triggerRepaint()}};
 boden.rein(map.painter.context.gl);
+// Alles, was spaeter ins Bild springen koennte (Felsmuster, Baum- und Hausbilder), gleich zu Beginn holen; gezeigt() wartet darauf
+let aus=false,gezeigt=false;const vorher=[boden.laden(map.painter.context.gl,map.painter.context).catch(e=>console.warn('Boden',e))];
 await new Promise((ja,nein)=>{map.once('load',ja);map.once('style.load',()=>setTimeout(ja,2500));setTimeout(()=>nein(new Error('zeit')),25000);map.getCanvas().addEventListener('webglcontextlost',()=>{verloren();A.ausfall()})});
-setTimeout(()=>boden.laden(map.painter.context.gl,map.painter.context).catch(e=>console.warn('Boden',e)),300);
 // Reserve ausserhalb des Bildes: Pistenlinien und Hoehen sind klein, davon bleibt alles da; Landschaftsbilder brauchen viel Grafikspeicher, dort so viel wie noetig
 for(const q in map.style.tileManagers)map.style.tileManagers[q]._maxTileCacheZoomLevels=q==='winter'?4:9;
 map.setTerrain({source:'hoehe',exaggeration:UE});
@@ -192,7 +202,7 @@ const punkt=(p,e)=>({type:'Feature',properties:e,geometry:{type:'Point',coordina
 const gipfel={L:[],ST:[0,14,1,30,48,66,86,108,132,158],B:[],setz(l){this.B=(l||[]).map(([n,h,la,lo,s])=>({o:[la/1e5,lo/1e5],s,n,t:h.toLocaleString('de-DE')+' m',e:-1,v:0,b:0}));this.zusammen()},
  // dazu die Orte, in denen eine Talabfahrt nicht an einem Lift endet: so fuehrt keine Piste ins Nichts
  zusammen(){const T=[];for(const w of A.wege())for(const[i,n,bf]of w.ende||[]){const o=w.ll.at(i?-1:0);if(!T.some(t=>t.n===n&&Math.hypot((t.o[0]-o[0])*111320,(t.o[1]-o[1])*111320*COS)<400))T.push({o,s:1,n,t:bf?'Bahnhof':'Pistenende',ort:1,e:-1,v:0,b:0})}
-  this.L=[...this.B,...T];satz('gipfel',[]);rueck.bald()},
+  this.L=[...this.B,...T];satz('gipfel',[]);rueck.bald(gezeigt?0:1)},
  // e: Hoehe des Stiels, 1 = Name unter dem Gipfel, v: Name mittig (0) bis ganz links (-1) oder rechts (1) davon; der Gipfel liegt immer unter der Bildmitte
  bild(g,e,v=0){const id='g'+g.n+g.t+'_'+e+'_'+v,M=(c,m,y)=>{c.beginPath();if(g.ort)c.arc(m,y-3.5,3.6,0,7);else{c.moveTo(m-4.5,y);c.lineTo(m+4.5,y);c.lineTo(m,y-7)}c.closePath();c.stroke();c.fill()};if(g.b&&map.hasImage(id))return id;const t=g.t,f='700 12px system-ui,sans-serif',k='600 11px system-ui,sans-serif';mess.font=f;const w=mess.measureText(g.n).width;mess.font=k;g.b=Math.ceil(Math.max(w,mess.measureText(t).width)/2)+4;if(e<0)return id;const b=Math.ceil(2*g.b*(1+Math.abs(v)));
   if(e===1)zeichne(id,b,40,c=>{const m=b/2,x0=m+v*(g.b-9);c.textAlign='center';c.lineJoin='round';c.strokeStyle='rgba(12,28,48,.78)';c.lineWidth=3;for(const[x,s,y]of[[g.n,f,21],[t,k,34]]){c.font=s;c.strokeText(x,x0,y);c.fillStyle='#fff';c.fillText(x,x0,y)}M(c,m,8.5)});
@@ -209,8 +219,8 @@ const gipfel={L:[],ST:[0,14,1,30,48,66,86,108,132,158],B:[],setz(l){this.B=(l||[
     if(!gut&&mild)gut=c.m;c.m=null;if(!gut){fehlt.push(c);continue}O.push([g,gut[0],gut[1],gut[3]]);D.push([gut[2],gut[3],b,h]);if(gut[0]>1)S.push([q.x,gut[3]+h,q.y])}
    return{O,fehlt}};
   C.forEach((c,i)=>c.w=i<3?9:i<8?3:1);let F=C,B=null;for(let i=0;i<9;i++){const a=lege(F,i>3||i===1);a.w=a.O.reduce((s,o)=>s+C.find(c=>c.g===o[0]).w,0);if(!B||a.w>B.w)B=a;if(!a.fehlt.length)break;/* wer keinen Platz fand, darf beim naechsten Versuch zuerst */F=[...a.fehlt,...F.filter(c=>!a.fehlt.includes(c))]}
-  const N=new Map(B.O.map(o=>[o[0],o]));for(const g of this.L){const o=N.get(g),e=o?o[1]:-1,v=o?o[2]:0;if(o)g.y=o[3];/* tiefer stehende Namen liegen obenauf, Stiele laufen dahinter */if(e!==g.e||v!==g.v){g.e=e;g.v=v;neu=true}}
-  if(neu)satz('gipfel',this.L.flatMap(g=>g.e<0?[]:[punkt(g.o,{i:this.bild(g,g.e,g.v),s:g.s,r:Math.round(g.y),...(g.e===1?{u:1}:{})})]))}};
+  const N=new Map(B.O.map(o=>[o[0],o])),D0=new Set(C.map(c=>c.g));for(const g of this.L){const o=N.get(g),e=o?o[1]:D0.has(g)?-1:Math.max(0,g.e),v=o?o[2]:D0.has(g)?0:g.v;/* nicht im Bild oder verdeckt: schon hinstellen, damit der Name beim Hinschieben gleich da ist */if(o)g.y=o[3];/* tiefer stehende Namen liegen obenauf, Stiele laufen dahinter */if(e!==g.e||v!==g.v){g.e=e;g.v=v;neu=true}}
+  if(neu)satz('gipfel',this.L.flatMap(g=>g.e<0?[]:[punkt(g.o,{i:this.bild(g,g.e,g.v),s:g.s,r:Math.round(g.y||0),...(g.e===1?{u:1}:{})})]))}};
 function daten(){const W=A.wege();if(!W.length)return;const um=ordnen();sperren();const S=[];
  pistenSatz();gipfel.zusammen();
  satz('lifte',W.filter(w=>w.lift&&w.ll.some(p=>GB.contains(p))).map(w=>weg(w.ll,{f:w.zf||w.farbe,i:W.indexOf(w)})));
@@ -245,7 +255,7 @@ const rueck={L:[],pins:[],t:0,ep:0,vs:0,planen(){const P=A.plaetze(),v=A.viele()
    if(!best)break;const g=map.unproject([best[0],best[1]]);if(n.S.some(p=>Math.hypot((p[0]-g.lat)*111320,(p[1]-g.lng)*111320*COS)<190))gut=[...best,g];else S=S.filter(x=>x[1]!==best[2]&&Math.hypot(x[0].x-best[3].x,x[0].y-best[3].y)>8)}
    if(!gut)continue;const[x,y,,,g]=gut;n.fest=[g.lat,g.lng];n.m.setLngLat(g);n.frei=zaehl(x,y,b-4,h-2);aus1.push([x,y,b,h])}
   this.zeigen();return aus1},
- setzen(){satz('nr',this.L.map(n=>punkt(n.p,{a:n.a,i:n.b,...(this.NR&&!this.jz.has(n.w.nr)?{h:1}:{})})))},bald(){clearTimeout(this.t);this.t=setTimeout(()=>this.lauf(),160)},
+ setzen(){satz('nr',this.L.map(n=>punkt(n.p,{a:n.a,i:n.b,...(this.NR&&!this.jz.has(n.w.nr)?{h:1}:{})})))},bald(ms=160){clearTimeout(this.t);this.t=setTimeout(()=>this.lauf(),ms)},
  // Stellen auf derselben Piste (auch auf ihren anderen Abschnitten), die naechsten zuerst: alle 30 m, bis 1500 m weit
  stellen(n){if(n.S)return n.S;const S=[],k=111320,c=k*COS,o=n.o;for(const w of A.wege()){if(w.lift||w.nr!==n.w.nr)continue;const l=w.ll;for(let j=1;j<l.length;j++){const a=l[j-1],b=l[j],t=Math.max(1,Math.ceil(Math.hypot((b[0]-a[0])*k,(b[1]-a[1])*c)/30));for(let u=0;u<t;u++){const q=[a[0]+(b[0]-a[0])*u/t,a[1]+(b[1]-a[1])*u/t],d=Math.hypot((q[0]-o[0])*k,(q[1]-o[1])*c);if(d>12&&d<1500)S.push([d,q])}}}return n.S=S.sort((a,b)=>a[0]-b[0]).map(x=>x[1])},
  lauf(){if(aus||!this.L.length&&!this.pins.length)return;if(map.isMoving()||hand>Date.now()+5000){this.bald();return}const z=map.getZoom(),W=map.getContainer().clientWidth,H=map.getContainer().clientHeight,V=this.V;let neu=false;
@@ -295,7 +305,7 @@ precision mediump float;in vec2 t;in float d;uniform sampler2D B;uniform float s
    g.beginPath();g.moveTo(x,oben-7);g.lineTo(x+3.5,oben+14);g.lineTo(x-3.5,oben+14);g.fillStyle=F(1);g.fill()}
   const auf=q=>{const T=gl.createTexture(),f=gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL),pm=gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL),A0=gl.getParameter(gl.ACTIVE_TEXTURE);gl.activeTexture(gl.TEXTURE0);const B0=gl.getParameter(gl.TEXTURE_BINDING_2D);gl.bindTexture(gl.TEXTURE_2D,T);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,q);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,f);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,pm);gl.bindTexture(gl.TEXTURE_2D,B0);gl.activeTexture(A0);if(this.T)gl.deleteTexture(this.T);this.T=T};auf(c);
   // Mit Blender gerenderte Baeume; bis sie geladen sind (oder falls das Bild fehlt), gelten die gezeichneten
-  const im=new Image();im.onload=()=>{if(aus||gl.isContextLost())return;try{auf(im);this.blender=true;map.triggerRepaint()}catch{}};im.src=new URL('baeume.webp',document.baseURI).href;this.gl=gl},
+  const im=new Image();vorher.push(new Promise(o=>{im.onload=()=>{o();if(aus||gl.isContextLost())return;try{auf(im);this.blender=true;map.triggerRepaint()}catch{}};im.onerror=o}));im.src=new URL('baeume.webp',document.baseURI).href;this.gl=gl},
  render(gl,a){rueck.V=a.defaultProjectionData.mainMatrix;if(!this.B.size)return;if(this.neuS)this.laden(this.neuS);const kl=map.transform.getCameraLngLat(),kh=map.transform.getCameraAltitude(),km=maplibregl.MercatorCoordinate.fromLngLat(kl),kx=km.x*65536,ky=km.y*65536;const V=a.defaultProjectionData.mainMatrix,b=map.getBearing()*Math.PI/180,p=map.getPitch()*Math.PI/180,E=1/65536,m=1/(40075016.7*COS)/E; // Einheit: eine Kachel der Stufe 16
   gl.useProgram(this.P);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.T);gl.uniform1i(this.u.B,0);gl.uniform1i(this.u.S,1);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.so?this.ST:null);gl.uniform1f(this.u.sa,this.so?this.staerke??1:0);gl.uniform2f(this.u.sn,schnee.hoehe[0]*UE*m,schnee.hoehe[1]*UE*m);gl.uniform4f(this.u.li,...licht.v,licht.k);gl.uniform3f(this.u.fa,...licht.fa);gl.uniform1f(this.u.he,Math.max(16,Math.min(60,5*2**(15-map.getZoom()))));gl.activeTexture(gl.TEXTURE0);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.disable(gl.STENCIL_TEST);
   gl.uniform3f(this.u.re,Math.cos(b)*m,Math.sin(b)*m,0);gl.uniform3f(this.u.ob,Math.sin(b)*Math.cos(p)*m,-Math.cos(b)*Math.cos(p)*m,Math.max(.35,Math.sin(p))*m);
@@ -309,7 +319,7 @@ precision mediump float;in vec2 t;in float d;uniform sampler2D B;uniform float s
    for(const t of this.B.values()){if(!t.da||!t.v)continue;const f=t.f*spar,st=sst*Math.min(1,(f-.30)*3);if(st<.04)continue;const voll=t.n*f,al=Math.min(1,(jetzt-t.seit)/900);gl.uniform1f(w.st,st*.62);gl.uniform3f(w.wu,voll*1.3,1/Math.max(1,voll*.3),al*(2-al));gl.uniform1f(w.gr,Math.min(2.9,f**-.4));if(this.so)gl.uniform4f(w.so,this.so[0],this.so[1],t.x*this.so[0]-this.so[2],t.y*this.so[1]-this.so[3]);
     for(let i=0;i<4;i++){M[i]=V[i]*E;M[4+i]=V[4+i]*E;M[8+i]=V[8+i]*E;M[12+i]=V[i]*t.x*E+V[4+i]*t.y*E+V[12+i]}gl.uniformMatrix4fv(w.M,false,M);gl.bindVertexArray(t.v);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,Math.min(t.n,Math.ceil(voll*1.3)))}
    gl.disable(gl.BLEND);gl.depthMask(true);gl.useProgram(this.P)}
-  for(const t of this.B.values()){if(!t.da)continue;const f=t.f*spar,voll=t.n*f,zahl=Math.min(t.n,Math.ceil(voll*1.3));t.seit??=jetzt;const al=Math.min(1,(jetzt-t.seit)/900);if(al<1)waechst=true;/* die letzten Baeume der Liste sind klein und wachsen beim Naeherkommen, statt aufzuploppen */gl.uniform3f(this.u.wu,voll*1.3,1/Math.max(1,voll*.3),al*(2-al));gl.uniform1f(this.u.gr,Math.min(2.9,f**-.4));gl.uniform1f(this.u.ab,f<.6?.3:.42);if(this.so)gl.uniform4f(this.u.so,this.so[0],this.so[1],t.x*this.so[0]-this.so[2],t.y*this.so[1]-this.so[3]);
+  for(const t of this.B.values()){if(!t.da)continue;const f=t.f*spar,voll=t.n*f,zahl=Math.min(t.n,Math.ceil(voll*1.3));const al=Math.min(1,(jetzt-t.seit)/900);if(al<1)waechst=true;/* die letzten Baeume der Liste sind klein und wachsen beim Naeherkommen, statt aufzuploppen */gl.uniform3f(this.u.wu,voll*1.3,1/Math.max(1,voll*.3),al*(2-al));gl.uniform1f(this.u.gr,Math.min(2.9,f**-.4));gl.uniform1f(this.u.ab,f<.6?.3:.42);if(this.so)gl.uniform4f(this.u.so,this.so[0],this.so[1],t.x*this.so[0]-this.so[2],t.y*this.so[1]-this.so[3]);
    for(let i=0;i<4;i++){M[i]=V[i]*E;M[4+i]=V[4+i]*E;M[8+i]=V[8+i]*E;M[12+i]=V[i]*t.x*E+V[4+i]*t.y*E+V[12+i]}gl.uniformMatrix4fv(this.u.M,false,M);
    if(!t.v){t.v=gl.createVertexArray();gl.bindVertexArray(t.v);gl.bindBuffer(gl.ARRAY_BUFFER,this.q);gl.enableVertexAttribArray(e);gl.vertexAttribPointer(e,2,gl.FLOAT,false,0,0);t.b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,t.b);gl.bufferData(gl.ARRAY_BUFFER,t.d,gl.STATIC_DRAW);t.d=null;for(const[l,k,ty,nm,ab]of[[q0,2,gl.UNSIGNED_SHORT,true,0],[az,1,gl.FLOAT,false,4],[ag,4,gl.UNSIGNED_BYTE,true,8]]){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,k,ty,nm,12,ab);gl.vertexAttribDivisor(l,1)}}
    else gl.bindVertexArray(t.v);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,zahl)}
@@ -532,7 +542,7 @@ else if(m==21){c=akz;if(w.z>.4&&w.z<.88){c=mix(vec3(.16,.24,.31),vec3(.42,.56,.6
 else{c=akz;if(t.y>2.35&&t.y<3.6){c=vec3(.18,.26,.33);an=.45;}}
 if(m==2||m==35)c*=mix(vec3(1.),mix(vec3(.80,.89,1.06),vec3(1.),smoothstep(.55,.95,l)),sl);if(m==36||m==42)c/=max(l,.5)*1.12;
 c*=l;c*=fa;if(an>.01&&na>.02)c=mix(c,vec3(1.,.74,.32),min(1.,na*1.6)*an);o=vec4(c,1.);}`);
-  this.u=U(this.P,['M','me','he','gs','li','fa','na','F','hat','sn']);this.blender(gl);
+  this.u=U(this.P,['M','me','he','gs','li','fa','na','F','hat','sn']);vorher.push(this.blender(gl));
   // Lichtschein der Fenster im Schnee: liegt auf dem Hang um das Haus und wird nachts dazugezaehlt
   this.L=prog(`#version 300 es
 in vec2 e;in vec3 o;in vec4 k;in vec3 s;in vec2 g;uniform mat4 M;uniform float me,he;out vec2 p;flat out vec2 h;flat out float sd;void main(){h=s.y>2.5?(s.y>3.5?vec2(4.,3.):vec2(6.2,9.5)*k.xy):k.xy;p=e*(h+13.);vec2 d=vec2(sin(k.w),cos(k.w)),q=vec2(p.x*d.y+p.y*d.x,-p.x*d.x+p.y*d.y);vec3 P=o+vec3(q,dot(q,g))*me;gl_Position=M*vec4(P,1.);vec4 z=M*vec4(P+vec3(0.,0.,he*me),1.);if(z.w>0.&&gl_Position.w>0.)gl_Position.z=min(gl_Position.z,z.z/z.w*gl_Position.w);sd=s.x;}`,`#version 300 es
@@ -716,20 +726,32 @@ map.addSource('spuren',{type:'geojson',data:leer,tolerance:.15});
 map.addLayer({id:'rillen',type:'line',source:'pisten',minzoom:15,filter:['all',['!=',['get','fl'],1],['!=',['get','r'],1]],layout:{'line-join':'round'},paint:{'line-pattern':'rillen','line-width':mp(23,2.1),'line-opacity':['interpolate',['linear'],['zoom'],15,0,16.2,.8]}},'route');
 map.addLayer({id:'spuren',type:'line',source:'spuren',minzoom:14.9,layout:rund,paint:{'line-color':'#fff','line-width':mp(.55),'line-opacity':['interpolate',['linear'],['zoom'],14.9,0,16.2,.34]}},'route');
 map.addLayer(wald,'hnamen');map.addLayer(huetten,'hnamen');map.addLayer(kleines,'hnamen');map.addLayer(flussAb,'hnamen');map.addLayer(fahrer,'hnamen');map.addLayer(seil,'hnamen');map.addLayer(flussAuf,'hnamen');map.addLayer(gondeln,'hnamen');const WMAX=1000;let baumSoll=0;let sucht=false,nochmal=false;
+const setzBaum=(k,t)=>{const t0=wald.B.get(k);t.seit=t0?t0.seit:gezeigt?performance.now():-1e4;if(t0)wald.loesche(k,t0);wald.B.set(k,t)};
 async function baeume(){if(sucht){nochmal=true;return}if(aus)return;sucht=true;try{const c=maplibregl.MercatorCoordinate.fromLngLat(map.getCenter()),cx=c.x*32768,cy=c.y*32768,k15=2**(15-GZ),W=[];
   // einmal das ganze Gebiet mit etwas Rand bepflanzen, das Naechste zuerst; danach bleibt alles stehen
   for(let y=Math.floor(Y0*k15)-2;y<(Y0+GH)*k15+2;y++)for(let x=Math.floor(X0*k15)-2;x<(X0+GW)*k15+2;x++)W.push([Math.hypot(x+.5-cx,y+.5-cy),x,y]);
   W.sort((p,q)=>p[0]-q[0]);const soll=W.slice(0,WMAX);baumSoll=soll.length;const S=new Set(soll.map(w=>w[1]+'/'+w[2]));
-  const fehlt=soll.filter(([,x,y])=>{const t=wald.B.get(x+'/'+y);return!t||t.alt});
+  let fehlt=soll.filter(([,x,y])=>{const t=wald.B.get(x+'/'+y);return!t||t.alt});
+  // schon einmal bepflanzte Kacheln kommen alle auf einmal, nur der Rest wird gerechnet
+  if(fehlt.length>3){const T=(await AB.frag({art:'gepflanzt',l:fehlt.map(w=>[w[1],w[2]])}).catch(()=>null))?.T;if(aus)return;if(T){fehlt=fehlt.filter(([,x,y],i)=>{if(T[i])setzBaum(x+'/'+y,T[i]);return!T[i]});if(!map.isMoving())map.triggerRepaint()}}
   for(let i=0;i<fehlt.length&&!aus;i+=6){const F=await Promise.all(fehlt.slice(i,i+6).map(async([,x,y])=>[x+'/'+y,(await AB.frag({art:'baum',x,y}).catch(()=>null))?.t]));if(aus)break;
-   for(const[k,t]of F)if(t){const t0=wald.B.get(k);if(t0){t.seit=t0.seit??0;wald.loesche(k,t0)}wald.B.set(k,t)}if(!map.isMoving())map.triggerRepaint();await warte(0);if(nochmal)break}
+   for(const[k,t]of F)if(t)setzBaum(k,t);if(!map.isMoving())map.triggerRepaint();await warte(0);if(nochmal)break}
   for(const[k,t]of wald.B)if(wald.B.size>WMAX+60&&!S.has(k))wald.loesche(k,t)}finally{sucht=false;if(nochmal){nochmal=false;baeumeBald()}}}
 // ---------- Bedienung ----------
 // Eigene Kamerafahrt: easeTo von MapLibre fuehrt mit Gelaende die Hoehe der Kamera nicht nach
 let fahrtN=0;function fahr(z,ms,weich=t=>t*(2-t)){const n=++fahrtN,c=map.getCenter(),a={x:c.lng,y:c.lat,z:map.getZoom(),p:map.getPitch(),b:map.getBearing()},[x,y]=z.center||[a.x,a.y],db=z.bearing==null?0:((z.bearing-a.b)%360+540)%360-180,t0=performance.now();
  const s=()=>{if(n!==fahrtN||aus)return;const k=ms?Math.min(1,(performance.now()-t0)/ms):1,q=weich(k);map.jumpTo({center:[a.x+(x-a.x)*q,a.y+(y-a.y)*q],zoom:a.z+((z.zoom??a.z)-a.z)*q,pitch:a.p+((z.pitch??a.p)-a.p)*q,bearing:a.b+db*q,padding:unten()});if(k<1)requestAnimationFrame(s)};s()}
 // Laufende Kontrolle: veraltete, luecken- oder fehlerhafte Kartenstuecke von selbst nachzeichnen, bis alles steht
-let pT=0,pZ=0,blockG=0,baumT=0;
+let pT=0,pZ=0,blockG=0,baumT=0,erneuert=false;
+// Neues Licht oder neues Luftbild: erst alle betroffenen Stuecke fertig rechnen, dann gemeinsam austauschen, sonst wird die Landschaft fleckweise anders
+async function erneuern(E){if(erneuert)return;erneuert=true;try{const K=new Map(E.flatMap(([,L])=>L).map(k=>[k.z+'/'+k.x+'/'+k.y,k]));await Promise.race([Promise.all([...K.values()].map(k=>aufVorrat(k.z,k.x,k.y))),warte(6000)]);for(let i=0;i<40&&map.isMoving();i++)await warte(150);if(!aus)for(const[q,L]of E)map.refreshTiles(q,L)}catch{}finally{erneuert=false}}
+// Vorrat: was man als Naechstes sehen koennte. Erst die Stufe naeher und ferner an der Bildmitte, dann rundherum, zuletzt das ganze Gebiet bis Stufe 15 (langsamere Handys 14)
+const altZuSehen=()=>['uebersicht','winter'].some(q=>{const V=map.style.tileManagers[q]._inViewTiles;return V.getAllIds().some(id=>{const{z,x,y}=V.getTileById(id).tileID.canonical;return veraltet(z,x,y,q==='uebersicht')})});
+let vorratN=0;async function vorrat(){const n=++vorratN;await warte(gezeigt?350:0);const w=()=>n===vorratN&&!aus&&!document.hidden;if(!w()||map.isMoving()||A.rechnet?.()||navigator.connection?.saveData)return;
+ const q=2**-GZ,g=[X0*q,Y0*q,(X0+GW)*q,(Y0+GH)*q],drin=(z,x,y)=>{const f=2**-z;return(x+1)*f>g[0]&&x*f<g[2]&&(y+1)*f>g[1]&&y*f<g[3]},W=new Map(),dazu=(z,x,y,r)=>{if(z<9||z>17||!drin(z,x,y))return;const k=z+'/'+x+'/'+y,a=W.get(k);if(!a||r<a[0])W.set(k,[r,z,x,y])},c=maplibregl.MercatorCoordinate.fromLngLat(map.getCenter());
+ try{const V=map.style.tileManagers.winter._inViewTiles;for(const id of V.getAllIds()){const{z,x,y}=V.getTileById(id).tileID.canonical,d=Math.hypot(c.x*2**z-x-.5,c.y*2**z-y-.5);if(d<2.3)for(let i=0;i<4;i++)dazu(z+1,2*x+(i&1),2*y+(i>>1),1+Math.hypot(c.x*2**(z+1)-2*x-(i&1)-.5,c.y*2**(z+1)-2*y-(i>>1)-.5)*.5);dazu(z-1,x>>1,y>>1,1.5+d*.3);for(let j=-1;j<2;j++)for(let i=-1;i<2;i++)dazu(z,x+i,y+j,2+d*.5)}}catch{return}
+ if(tempo.s<2)for(let z=11;z<=(tempo.s?14:15);z++){const f=2**z;for(let y=Math.floor(g[1]*f);y<g[3]*f;y++)for(let x=Math.floor(g[0]*f);x<g[2]*f;x++)dazu(z,x,y,9+z+Math.hypot(c.x*f-x-.5,c.y*f-y-.5)*.05)}
+ const L=[...W.values()].filter(k=>!fertig.hat(k[1],k[2],k[3])&&Date.now()-(fehlV.get(k[1]+'/'+k[2]+'/'+k[3])||0)>6e4).sort((a,b)=>a[0]-b[0]).slice(0,700);let i=0;await Promise.all(Array.from({length:tempo.s>1?1:AK.n},async()=>{while(i<L.length&&w()){if(map.isMoving()){await warte(200);continue}const k=L[i++];if(k[0]>9&&fertig.n>5e7)break;/* Speicher voll: nur noch die Umgebung */await aufVorrat(k[1],k[2],k[3])}}))}
 // Beim Heranzoomen wird der sichtbare Boden aus dem feinsten Luftbild nachgeschaerft und gespeichert, das Naechste zuerst
 // Aus mittlerer Hoehe genauso: Haenge neben den Pisten, fuer die es noch kein feines Luftbild gibt
 let nahW=null,nahLauf=false,nahT=0;const nahDa=new Map();
@@ -744,12 +766,13 @@ const pruefBald=ms=>{const z=Date.now()+ms;if(pT&&pZ<=z)return;clearTimeout(pT);
 function pruefen(){pT=0;if(aus||document.hidden||map.isMoving()){pruefBald(aus||document.hidden?4000:500);return}let offen=false;
  // Nach unterbrochener Kamerafahrt haelt MapLibre die Bodenhoehe manchmal fest, dann steckt die Kamera im Berg: wieder freigeben
  if(map._elevationFreeze&&hand<Date.now()){map._elevationFreeze=false;map.triggerRepaint()}
- try{for(const q of['hoehe','uebersicht','winter']){const V=map.style.tileManagers[q]._inViewTiles,L=[];for(const id of V.getAllIds()){const t=V.getTileById(id),{z,x,y}=t.tileID.canonical;if(t.state==='loading'||t.state==='reloading'||t.state==='expired'){offen=true;continue}if(t.state==='errored'||q!=='hoehe'&&veraltet(z,x,y,q==='uebersicht'))L.push({z,x,y})}if(L.length){offen=true;map.refreshTiles(q,L)}}}catch{}
+ const E=[];try{for(const q of['hoehe','uebersicht','winter']){const V=map.style.tileManagers[q]._inViewTiles,L=[],E1=[];for(const id of V.getAllIds()){const t=V.getTileById(id),{z,x,y}=t.tileID.canonical;if(t.state==='loading'||t.state==='reloading'||t.state==='expired'){offen=true;continue}if(t.state==='errored')L.push({z,x,y});else if(q!=='hoehe'&&veraltet(z,x,y,q==='uebersicht'))E1.push({z,x,y})}if(L.length){offen=true;map.refreshTiles(q,L)}if(E1.length){offen=true;E.push([q,E1])}}if(E.length)erneuern(E)}catch{}
+ if(!offen)vorrat();
   nahHolen();
  let neuB=false;for(const t of wald.B.values())if(t.leer&&!t.alt&&(t.g||0)<blockG){t.alt=true;neuB=true}if(neuB||!sucht&&wald.B.size<baumSoll&&Date.now()-baumT>8000){baumT=Date.now();baeumeBald()}
  pruefBald(offen?1500:4000)}
 let bT=0;const baeumeBald=()=>{if(!bT)bT=setTimeout(()=>{bT=0;baeume()},250)};
-let aus=false,hand=0,frei=false,nahDran=false,ich=null,spurT=0;
+let hand=0,frei=false,nahDran=false,ich=null,spurT=0;
 // Ausserhalb der Pisten sanft zurueckholen: nie direkt aus dem Kartenereignis heraus, sonst ruft es sich endlos selbst auf
 let klemmT=0,folgtT=0,will=null;const klemmen=()=>{klemmT=0;if(aus)return;if(map.isMoving()||hand>Date.now()||Date.now()-folgtT<4000){/* solange die Karte dem GPS folgt, nicht zurueckholen */klemmT=setTimeout(klemmen,250);return}const g=start.grenze,c=map.getCenter(),x=Math.max(g[0],Math.min(g[2],c.lng)),y=Math.max(g[1],Math.min(g[3],c.lat));if(Math.hypot(x-c.lng,y-c.lat)>4e-4)fahr({center:[x,y]},350)};
 map.on('render',()=>tempo.bild());if(tempo.w)wald.max=Math.max(tempo.MIN[tempo.s],Math.min(tempo.MAX[tempo.s],tempo.w));boden.aus=tempo.s>1;tempo.probe();
@@ -814,6 +837,9 @@ return{map,schnee,schneeNeu(){if(!schnee.setz(A.schnee?.()||null))return;ganzG=+
    const m=ort(z);map.jumpTo({center:m,zoom:Z,pitch:ni,bearing:b,padding:unten()});mk.setLngLat(m);const i=Math.min(N-1,Math.round(z/p.st));melde({k:q,h:p.H[i],g:l.G[i],rest:p.H[i]-p.H[N-1]});if(k<1)requestAnimationFrame(s);else ende()};
   requestAnimationFrame(s);return true},
  halt(){fahrtN++},
+ // Die Karte wird erst gezeigt, wenn alles da ist: Landschaft, Felsmuster, Haeuser, Wald, Schilder und Bergnamen; hoechstens ms Millisekunden warten
+ async bereit(b,flug,ms,erst){const E=performance.now()+ms,bis=async f=>{while(!f()&&performance.now()<E&&!aus)await warte(30)};map.jumpTo({center:b.center,zoom:b.zoom,pitch:b.pitch,bearing:b.bearing,padding:unten()});await Promise.race([Promise.all(vorher),warte(ms)]);pruefBald(0);await bis(()=>map.areTilesLoaded()&&!altZuSehen()&&(erst||!sucht&&wald.B.size>=baumSoll));rueck.V&&rueck.lauf();
+  if(flug&&!fahrt.ruhe){/* den Weg des Einschwenkens rueckwaerts abgehen, damit unterwegs kein Stueck fehlt */const z0=Math.max(map.getMinZoom(),b.zoom-.4);for(const t of[.75,.5,.25,0]){map.jumpTo({center:b.center,zoom:z0+(b.zoom-z0)*t,pitch:38+(b.pitch-38)*t,bearing:b.bearing-42*(1-t),padding:unten()});await warte(40);await bis(()=>map.areTilesLoaded())}}gezeigt=true},
  // erster Blick: die Kamera schwenkt in das Skigebiet ein
  auftritt(b){if(fahrt.ruhe)return;frei=true;map.jumpTo({center:b.center,zoom:Math.max(map.getMinZoom(),b.zoom-.4),pitch:38,bearing:b.bearing-42,padding:unten()});fahr(b,2800,t=>1-(1-t)**3)},
  weg(){ich?.remove();ich=ichC=null},
@@ -821,5 +847,5 @@ return{map,schnee,schneeNeu(){if(!schnee.setz(A.schnee?.()||null))return;ganzG=+
  spur(P,jetzt){if(!jetzt&&Date.now()-spurT<4000)return;spurT=Date.now();const F=[];let Q=[];P.forEach((p,i)=>{if(i&&p.t-P[i-1].t>90000){if(Q.length>1)F.push(weg(Q,{}));Q=[]}Q.push([p.la,p.lo])});if(Q.length>1)F.push(weg(Q,{}));satz('spur',F)},
  // merken, wo gerade ein Bild fertig wurde; gezeichnet wird in pruefen()
  neu(u){gen++;for(const a of[AK,AB])a.w.postMessage({art:'neu',u,g:gen});const b=u&&bloecke.find(b=>b.u===u),m=/foto\/(\d+)\/(\d+)/.exec(u||'');if(b){neues.push({x:b.x,y:b.y,w:b.w,h:b.h,z:GZ,ab:0,g:gen});blockG=gen}else if(m)neues.push({x:+m[1],y:+m[2],w:2,h:2,z:16,ab:FAB,g:gen});else ganzG=blockG=gen;pruefBald(m?2500:A.vorab&&!u?300:900)},
- an(j){aus=!j;if(j){map.resize();baeume();pruefBald(300)}}}
+ an(j){aus=!j;if(j){gezeigt=true;map.resize();baeume();pruefBald(300)}}}
 };
