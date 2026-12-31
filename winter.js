@@ -69,23 +69,25 @@ async function block(z,X,Y,W,H,schwelle,baum){const n=W*H,R=new Float32Array(n),
   const w=m(eis);rs+=(160-rs)*w;gs+=(190-gs)*w;bs+=(214-bs)*w;const da2=.8*ss(18,50,r0-g0)*(1-le)*(al<1900?1:0);rs+=(r0-rs)*da2;gs+=(g0-gs)*da2;bs+=(b1-bs)*da2;
   Z[o]=r+(rs-r)*c;Z[o+1]=g+(gs-g)*c;Z[o+2]=b+(bs-b)*c;Z[o+3]=255}}
  return{O:Z,W:W2,H:H2,fehlt:fehlt/n}}
+// Safari packt JPEG bei gleicher Guetezahl doppelt so gross wie Chrome. Diese Werte ergeben dort rund ein Drittel weniger Platz und messbar mindestens die Bildguete von Chrome
+const SAF=/AppleWebKit/.test(navigator.userAgent)&&!/Chrome\//.test(navigator.userAgent),QF=SAF?.55:.72,QN=SAF?.5:.8,QG=SAF?.55:.8;
 async function bild(b,x,y,w,h,q){const c=new OffscreenCanvas(w,h),g=c.getContext('2d');g.putImageData(new ImageData(b.O,b.W,b.H),-x,-y);return c.convertToBlob({type:'image/jpeg',quality:q})}
 // Schwelle zwischen dunklem Wald und offener Flaeche aus dem Gebiet selbst bestimmen (Otsu)
 async function schwelle(z,T){const h=new Float64Array(256);let n=0;await Promise.all(T.map(async([x,y])=>{const d=await LUFT(z,x,y);if(!d)return;const L=new Float32Array(65536);for(let i=0;i<65536;i++)L[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];const m=weich(L,256,256,2.5);for(let i=0;i<65536;i+=5)if(m[i]<200&&d[i*4+1]>=d[i*4]-4){h[m[i]|0]++;n++}}));
  if(n<5000)return 62;let s=0,sb=0,wb=0,best=0,t=62;for(let i=0;i<256;i++)s+=i*h[i];for(let i=0;i<256;i++){wb+=h[i];if(!wb||wb===n)continue;sb+=i*h[i];const a=sb/wb,b=(s-sb)/(n-wb),v=wb*(n-wb)*(a-b)**2;if(v>best){best=v;t=i}}return kl(t,50,92)}
 
 // Nahstufe: ein Kartenstueck der Stufe 17 aus dem feinsten Luftbild (rund 40 cm je Bildpunkt)
-async function nahstueck(a){const kiste=await caches.open(a.kiste),u=new URL(`${a.ordner}/foto17/${a.x}/${a.y}.jpg`,a.basis).href;if(await kiste.match(u))return{da:true};const r=40,b=await block(18,a.x*512-r,a.y*512-r,512+2*r,512+2*r,a.schwelle,true);if(b.fehlt>.15)return{leer:true};await kiste.put(u,new Response(await bild(b,r,r,512,512,.8),{headers:{'Content-Type':'image/jpeg'}}));return{neu:true}}
+async function nahstueck(a){const kiste=await caches.open(a.kiste),u=new URL(`${a.ordner}/foto17/${a.x}/${a.y}.jpg`,a.basis).href;if(await kiste.match(u))return{da:true};const r=40,b=await block(18,a.x*512-r,a.y*512-r,512+2*r,512+2*r,a.schwelle,true);if(b.fehlt>.15)return{leer:true};await kiste.put(u,new Response(await bild(b,r,r,512,512,QN),{headers:{'Content-Type':'image/jpeg','X-Q':'2'}}));return{neu:true}}
 // Dasselbe fuer die mittlere Hoehe: vier Kartenstuecke der Stufe 16, wie sie sonst nur entlang der Pisten berechnet werden
 async function mittelstueck(a){const kiste=await caches.open(a.kiste),U=[];for(let j=0;j<2;j++)for(let i=0;i<2;i++)U.push([new URL(`${a.ordner}/foto/${a.x*2+i}/${a.y*2+j}.jpg`,a.basis).href,i,j]);if((await Promise.all(U.map(u=>kiste.match(u[0])))).every(Boolean))return{da:true};
- const r=26,b=await block(16,a.x*512-r,a.y*512-r,512+2*r,512+2*r,a.schwelle,true);if(b.fehlt>.15)return{leer:true};for(const[u,i,j]of U)await kiste.put(u,new Response(await bild(b,2*r+i*512,2*r+j*512,512,512,.72),{headers:{'Content-Type':'image/jpeg'}}));return{neu:true}}
+ const r=26,b=await block(16,a.x*512-r,a.y*512-r,512+2*r,512+2*r,a.schwelle,true);if(b.fehlt>.15)return{leer:true};for(const[u,i,j]of U)await kiste.put(u,new Response(await bild(b,2*r+i*512,2*r+j*512,512,512,QF),{headers:{'Content-Type':'image/jpeg','X-Q':'2'}}));return{neu:true}}
 onmessage=async e=>{const a=e.data;LAND=QUELLE[a.land]?a.land:'A';if(a.nah){try{postMessage({art:'nah',x:a.x,y:a.y,mittel:a.mittel,...await(a.mittel?mittelstueck:nahstueck)(a)})}catch{postMessage({art:'nah',x:a.x,y:a.y,mittel:a.mittel,fehler:true})}return}try{
- const kiste=await caches.open(a.kiste),da0=new Set((await kiste.keys()).map(r=>r.url)),voll=u=>new URL(u,a.basis).href,rein=(u,b)=>kiste.put(voll(u),new Response(b,{headers:{'Content-Type':'image/jpeg'}}));
+ const kiste=await caches.open(a.kiste),da0=new Set((await kiste.keys()).map(r=>r.url)),voll=u=>new URL(u,a.basis).href,rein=(u,b)=>kiste.put(voll(u),new Response(b,{headers:{'Content-Type':'image/jpeg','X-Q':'2'}}));
  let t=a.schwelle;if(!t){t=await schwelle(a.gz,a.probe);postMessage({art:'schwelle',t})}
  let n=0;const melde=(u,b)=>postMessage({art:'fertig',u,b,n:++n,geladen});
- if(a.vorab&&!da0.has(voll(a.vorab.u))){const v=a.vorab,b=await block(v.z,v.x,v.y,v.w,v.h,t,false),B=await bild(b,0,0,v.w,v.h,.8);await rein(v.u,B);postMessage({art:'vorab',u:v.u,b:B})}
- for(const g of a.grund){if(da0.has(voll(g.u))){melde(g.u);continue}const r=24,b=await block(a.gz,g.x*256-r,g.y*256-r,g.w*256+2*r,g.h*256+2*r,t,false),B=await bild(b,r,r,g.w*256,g.h*256,.8);await rein(g.u,B);melde(g.u,B)}
+ if(a.vorab&&!da0.has(voll(a.vorab.u))){const v=a.vorab,b=await block(v.z,v.x,v.y,v.w,v.h,t,false),B=await bild(b,0,0,v.w,v.h,QG);await rein(v.u,B);postMessage({art:'vorab',u:v.u,b:B})}
+ for(const g of a.grund){if(da0.has(voll(g.u))){melde(g.u);continue}const r=24,b=await block(a.gz,g.x*256-r,g.y*256-r,g.w*256+2*r,g.h*256+2*r,t,false),B=await bild(b,r,r,g.w*256,g.h*256,QG);await rein(g.u,B);melde(g.u,B)}
  const holen=f=>{if(f)for(let y=-1;y<3;y++)for(let x=-1;x<3;x++)LUFT(16,f[0]+x,f[1]+y).catch(()=>{})};
  for(let nr=0;nr<a.fein.length;nr++){const f=a.fein[nr];const U=[];for(let j=0;j<2;j++)for(let i=0;i<2;i++)U.push([`${a.ordner}/foto/${f[0]+i}/${f[1]+j}.jpg`,i,j]);if(U.every(q=>da0.has(voll(q[0])))){melde(U[0][0]);continue}
-  const r=26;holen(a.fein[nr+1]);const b=await block(16,f[0]*256-r,f[1]*256-r,512+2*r,512+2*r,t,true);for(const[u,i,j]of U)await rein(u,await bild(b,2*r+i*512,2*r+j*512,512,512,.72));melde(U[0][0])}
+  const r=26;holen(a.fein[nr+1]);const b=await block(16,f[0]*256-r,f[1]*256-r,512+2*r,512+2*r,t,true);for(const[u,i,j]of U)await rein(u,await bild(b,2*r+i*512,2*r+j*512,512,512,QF));melde(U[0][0])}
  postMessage({art:'ende',geladen})}catch(x){postMessage({art:'fehler',text:String(x?.name||'')+' '+String(x?.message||x)})}};
