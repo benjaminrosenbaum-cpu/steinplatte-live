@@ -1,0 +1,10 @@
+Lizenz dieser Daten: Open Database License (ODbL) 1.0
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Enthält Daten von OpenStreetMap, © OpenStreetMap-Mitwirkende
+https://www.openstreetmap.org/copyright
+
+Die Daten wurden für die Skikarte ausgewählt, gekürzt, bereinigt und umgerechnet.
+Wer diese aufbereiteten Daten weitergibt oder darauf aufbaut, muss die ODbL
+ebenfalls einhalten: Quelle nennen und abgeleitete Datenbanken unter derselben
+Lizenz bereitstellen.
