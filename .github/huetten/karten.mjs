@@ -11,7 +11,7 @@ let versuche=0;async function frage(q){for(let v=0;;v++){if(++versuche>200)throw
    if([403,406].includes(r.status))throw Object.assign(Error('Abgelehnt mit '+r.status),{aus:1});
    if(r.ok){const j=await r.json();if(!j.remark)return j.elements;console.log(j.remark)}else console.log('HTTP',r.status)}catch(e){if(e.aus)throw e;console.log('keine Antwort',e.cause?.code||e.message)}
   if(v>2)throw Error('Server ueberlastet');await warte(Math.max(+r?.headers.get('retry-after')||0,90*2**v))}}
-const r6=x=>Math.round(x*1e6)/1e6,TAG=/^(aerialway|piste:.*|ref|name|ski|seasonal|area)$/,in_=(b,p)=>p&&p.lat>=b[0]&&p.lat<=b[2]&&p.lon>=b[1]&&p.lon<=b[3];
+const r6=x=>Math.round(x*1e6)/1e6,TAG=/^(aerialway|piste:.*|ref|name|ski|seasonal|area|(disused|abandoned|demolished|removed|razed|dismantled|destroyed)(:.*)?)$/,in_=(b,p)=>p&&p.lat>=b[0]&&p.lat<=b[2]&&p.lon>=b[1]&&p.lon<=b[3];
 // Monterosa liegt im Kartenausschnitt von Zermatt, gehoert aber nicht dazu
 const fremd=(g,e)=>g.n==='Zermatt'&&e.geometry.filter(Boolean).every(p=>p.lat<45.935&&p.lon>7.7);
 // Keine Piste ins Nichts (lose.mjs): so lange nachfragen, was es an losen Enden gibt, bis alles geklaert ist. Klappt das nicht, bleibt die alte Datei des Gebiets stehen

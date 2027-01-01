@@ -6,27 +6,35 @@ export const FRAGE_BAHN='[out:json][timeout:170][bbox:45.8,5.8,48.0,16.6];way["r
 // was es rund um lose Enden wirklich gibt
 export const frageEnden=P=>'[out:json][timeout:170];('+P.map(p=>`way["aerialway"](around:360,${p});way["railway"="narrow_gauge"](around:160,${p});node["highway"="bus_stop"](around:500,${p});node["railway"~"^(station|halt)$"](around:500,${p});node["place"~"^(village|town|city|hamlet|suburb)$"](around:1500,${p});`).join('')+');out tags geom;';
 const nm=t=>(t['piste:name']||t.name||'').trim();
+// In OpenStreetMap als stillgelegt, aufgegeben oder abgebaut eingetragen. Nur ausdrueckliche Eintraege zaehlen; ein blosser Wechsel der Schwierigkeit (disused:piste:difficulty neben einer gueltigen) nicht
+const AUS='(disused|abandoned|demolished|removed|razed|dismantled|destroyed)',AUS1=RegExp('^'+AUS+'$'),AUS2=RegExp('^'+AUS+':(aerialway|railway|piste:type)$'),AUS3=RegExp('^'+AUS+':piste:difficulty$');
+// Von Hand geprueft: im Winter nicht in Betrieb oder noch nicht gebaut (Stand 1.1.2027)
+const KEINE=new Set([37050056/* Gosaukammbahn, nur Sommer */,172645946/* Langkofelscharte, nur Sommer */,25725684/* Duerrnbachhorn, nur Sommer */,46736925/* Rischli-Brunnenboden, nur Sommer */,1418030825/* Breitboden-Rosenritz, geplant */]);
+export const tot=t=>TOT.test(nm(t))||Object.entries(t).some(([k,v])=>AUS1.test(k)?v!=='no':AUS2.test(k)||AUS3.test(k)&&!t['piste:difficulty']&&!t.aerialway);
 const frei=t=>/^(freeride|extreme)$/.test(t['piste:difficulty']||'')||t['piste:grooming']==='backcountry'||!t['piste:difficulty']&&!t.ref||ROUTE.test(nm(t));
 export function raeum(e,U,F,gefragt){const la0=e[0].geometry[0].lat,KX=111320*Math.cos(la0*Math.PI/180),xy=p=>[p.lon*KX,p.lat*KY];
  const bau=(x,extra)=>{const m=x.geometry.filter(Boolean).map(xy),X=m.map(p=>p[0]),Y=m.map(p=>p[1]);return{x,m,...extra,b:[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)],lift:!!x.tags.aerialway&&!x.tags['piste:type'],fl:x.tags.area==='yes'||m.length>3&&Math.hypot(m[0][0]-m.at(-1)[0],m[0][1]-m.at(-1)[1])<1}};
  const sg=(p,a,b)=>{const u=b[0]-a[0],v=b[1]-a[1],q=u*u+v*v,t=q?Math.max(0,Math.min(1,((p[0]-a[0])*u+(p[1]-a[1])*v)/q)):0;return Math.hypot(p[0]-a[0]-t*u,p[1]-a[1]-t*v)};
  const dist=(p,w,g=400)=>{const b=w.b;if(p[0]<b[0]-g||p[0]>b[2]+g||p[1]<b[1]-g||p[1]>b[3]+g)return 1e9;let d=1e9;for(let i=1;i<w.m.length;i++)d=Math.min(d,sg(p,w.m[i-1],w.m[i]));return d};
+ const hy=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
  const len=w=>{let s=0;for(let i=1;i<w.m.length;i++)s+=Math.hypot(w.m[i][0]-w.m[i-1][0],w.m[i][1]-w.m[i-1][1]);return s};
  const weg=[],dazu=[],raus=(w,g)=>{weg.push([w.x.id,nm(w.x.tags)||w.x.tags.ref||'',w.lift?'Lift':w.x.tags['piste:difficulty']||'',Math.round(len(w)),g])};
  let L=e.filter(x=>x.geometry?.length>1).map(x=>bau(x));
- L=L.filter(w=>!TOT.test(nm(w.x.tags))||(raus(w,'stillgelegt'),false));
+ const T=[];/* stillgelegte Lifte */
+ L=L.filter(w=>!KEINE.has(w.x.id)&&!tot(w.x.tags)||(raus(w,'stillgelegt'),w.lift&&T.push(w),false));
  const ids=new Set(L.map(w=>w.x.id)),plus=x=>{if(ids.has(x.id))return;ids.add(x.id);const w=bau(x);L.push(w);dazu.push([x.id,x.tags.name||'',x.tags.aerialway])};
  const R=[0,1,2,3].map(k=>L.filter(w=>!w.lift&&!frei(w.x.tags)).reduce((s,w)=>k<2?Math.min(s,w.b[k]):Math.max(s,w.b[k]),k<2?1e9:-1e9));
  for(const x of standseil(F)){const w=bau(x),E=[w.m[0],w.m.at(-1)],n=E.filter(p=>L.some(y=>dist(p,y)<NAH)).length,[a,b]=w.m[w.m.length>>1];if(n&&len(w)>380&&(n>1||a>R[0]-1500&&a<R[2]+1500&&b>R[1]-1500&&b<R[3]+1500))plus(x)}
  const zahl=p=>`${p.lat.toFixed(4)},${p.lon.toFixed(4)}`,rund=(p,z)=>Math.hypot((p.lat-z.lat)*KY,(p.lon-z.lon)*KX),fehlt=new Set(),Z=new Map();
- const Bn=U.filter(x=>LIFT.test(x.tags?.aerialway||'')&&x.geometry&&!TOT.test(x.tags.name||'')&&x.tags.ski!=='no').map(x=>bau({id:x.id,tags:x.tags,geometry:x.geometry.filter(Boolean)}));
+ const Bn=U.filter(x=>LIFT.test(x.tags?.aerialway||'')&&x.geometry&&!KEINE.has(x.id)&&!tot(x.tags)&&x.tags.ski!=='no').map(x=>bau({id:x.id,tags:x.tags,geometry:x.geometry.filter(Boolean)}));
  const Zb=U.filter(x=>x.tags?.railway==='narrow_gauge'&&x.geometry).map(x=>bau({id:x.id,tags:x.tags,geometry:x.geometry.filter(Boolean)}));/* Zahnrad- und Schmalspurbahnen */
  for(let runde=0;runde<12;runde++){const fort=new Set();
-  for(const w of L){if(w.lift||w.fl)continue;for(const ende of[0,1]){const p=w.m.at(ende?-1:0),g=w.x.geometry.at(ende?-1:0),k=zahl(g);let d=1e9;for(const y of L)if(y!==w&&!fort.has(y)){d=Math.min(d,dist(p,y));if(d<NAH)break}
+  for(const w of L){if(w.lift||w.fl)continue;for(const ende of[0,1]){const p=w.m.at(ende?-1:0),g=w.x.geometry.at(ende?-1:0),k=zahl(g);let d=1e9;const t0=T.length&&T.some(t=>Math.min(hy(p,t.m[0]),hy(p,t.m.at(-1)))<NAH)&&!L.some(y=>y.lift&&dist(p,y)<FUSS);/* hier stand nur ein stillgelegter Lift */
+   for(const y of L)if(y!==w&&!fort.has(y)&&!(t0&&!y.lift&&hy(p,y.m.at(ende?-1:0))<NAH&&hy(p,y.m.at(ende?0:-1))>NAH)){d=Math.min(d,dist(p,y));if(d<NAH)break}
    Z.delete(w.x.id+'/'+ende);if(d<NAH)continue;if(!gefragt.has(k)){fehlt.add(k);continue}
    const zb=Zb.some(y=>dist(p,y)<NAH);if(!zb&&!frei(w.x.tags)){const l=Bn.filter(y=>dist(p,y)<BAHN),m=l.length?l:Bn.filter(y=>dist(p,y)<FUSS);if(m.length){m.forEach(y=>plus(y.x));continue}}
    const H=U.filter(x=>x.lat&&(x.tags.highway==='bus_stop'||/^(station|halt)$/.test(x.tags.railway||''))&&rund(x,g)<500),bf=H.find(x=>x.tags.railway&&rund(x,g)<400);
-   if(d<=FUSS||zb&&!H.length)continue;
+   if(d<=FUSS&&!t0||zb&&!H.length)continue;
    if(!zb&&(frei(w.x.tags)&&!bf||!H.length||!ende&&!bf&&len(w)>0&&!H.some(x=>rund(x,g)<150))){fort.add(w);w.g=frei(w.x.tags)?'Skiroute ohne Anschluss':ende?'endet im Nichts':'beginnt im Nichts';continue}
    const o=U.filter(x=>x.lat&&x.tags.place&&x.tags.name&&rund(x,g)<1500).sort((a,b)=>rund(a,g)*(a.tags.place==='hamlet'?1.6:1)-rund(b,g)*(b.tags.place==='hamlet'?1.6:1))[0],h=H.sort((a,b)=>rund(a,g)-rund(b,g))[0],name=(o?.tags.name||bf?.tags.name||(h.tags.name||'').split(',')[0]||'').split(/ \/ | - /)[0].trim();
    if(name)Z.set(w.x.id+'/'+ende,[name,bf?1:0,Math.round(g.lat*1e5),Math.round(g.lon*1e5),w.x.id])}}
