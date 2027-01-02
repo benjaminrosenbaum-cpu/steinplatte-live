@@ -6,7 +6,7 @@ const G=fs.readFileSync(new URL('gebiete.txt',import.meta.url),'utf8').trim().sp
 if(!G.some(g=>/^Steinplatte/.test(g.n)))G.unshift({n:'Steinplatte-Winklmoosalm',b:[47.575,12.535,47.672,12.625]});
 const LIFTE='gondola|cable_car|mixed_lift|chair_lift|drag_lift|t-bar|j-bar|platter|rope_tow|magic_carpet';
 const NUR=(process.env.NUR||'').trim(),A=NUR?G.filter(g=>g.n===NUR):G;if(!A.length)throw Error('Gebiet unbekannt');
-let versuche=0;async function frage(q){for(let v=0;;v++){if(++versuche>200)throw Error('Zu viele Versuche, ich hoere auf');let r;
+let versuche=0;async function frage(q){for(let v=0;;v++){if(++versuche>320)throw Error('Zu viele Versuche, ich hoere auf');let r;
   try{r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',headers:{'User-Agent':AGENT},body:new URLSearchParams({data:q}),signal:AbortSignal.timeout(200000)});
    if([403,406].includes(r.status))throw Object.assign(Error('Abgelehnt mit '+r.status),{aus:1});
    if(r.ok){const j=await r.json();if(!j.remark)return j.elements;console.log(j.remark)}else console.log('HTTP',r.status)}catch(e){if(e.aus)throw e;console.log('keine Antwort',e.cause?.code||e.message)}

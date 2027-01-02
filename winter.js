@@ -1,9 +1,25 @@
-// Berechnet auf dem Handy aus Luftbild (basemap.at, swisstopo, Land Suedtirol) und Gelaende (Terrain Tiles) eine Winterkarte mit gezeichneten Baeumen
+// Berechnet auf dem Handy aus Luftbild (basemap.at, swisstopo, Land Suedtirol, in Norwegen Sentinel-2) und Gelaende (Terrain Tiles) eine Winterkarte mit gezeichneten Baeumen
 // Amtliche Luftbilder je Land. Fehlt an der Grenze etwas, fuellt das Bild des Nachbarlandes die Luecke
-const QUELLE={A:(z,x,y)=>`https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/${z}/${y}/${x}.jpeg`,CH:(z,x,y)=>`https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/${z}/${x}/${y}.jpeg`,IT:(z,x,y)=>`https://geoservices.buergernetz.bz.it/mapproxy/root/wmts/p_bz-Orthoimagery:Aerial-2023-RGB/EPSG_3857/${z}/${x}/${y}.png`};
+const QUELLE={NO:1,A:(z,x,y)=>`https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/${z}/${y}/${x}.jpeg`,CH:(z,x,y)=>`https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/${z}/${x}/${y}.jpeg`,IT:(z,x,y)=>`https://geoservices.buergernetz.bz.it/mapproxy/root/wmts/p_bz-Orthoimagery:Aerial-2023-RGB/EPSG_3857/${z}/${x}/${y}.png`};
 const RAHMEN={A:[9.4,46.3,17.3,49.1],CH:[5.8,45.7,10.6,47.9],IT:[10.3,46.15,12.55,47.15]};let LAND='A';
 const leer1=(d,j)=>d[j+3]<128||d[j]>251&&d[j+1]>251&&d[j+2]>251;
-async function LUFT(z,x,y){const n=2**z,lo=(x+.5)/n*360-180,la=Math.atan(Math.sinh(Math.PI*(1-2*(y+.5)/n)))*180/Math.PI;let bild=null;
+// Norwegen: Satellitenbild Sentinel-2 (Kartverket, CC BY 4.0), rund 10 m je Bildpunkt, als fertige Kacheln der Stufe 13 im Ordner no/. Feinere Stufen weich vergroessert, groebere gemittelt
+const NOZ=13,nok=(x,y)=>kachel(new URL(`no/${x}/${y}.webp`,location.href).href),noM=new Map();
+function LUFT_NO(z,x,y){const k=z+'/'+x+'/'+y;let p=noM.get(k);if(p){noM.delete(k);noM.set(k,p);return p}p=noBild(z,x,y);noM.set(k,p);p.catch(()=>noM.delete(k));while(noM.size>60)noM.delete(noM.keys().next().value);return p}
+async function noBild(z,x,y){const O=new Uint8ClampedArray(262144);O.fill(255);let da=false;
+ if(z<=NOZ){const f=2**(NOZ-z);if(f>8)return null;const q=256/f;for(let b=0;b<f;b++)for(let a=0;a<f;a++){const d=await nok(x*f+a,y*f+b);if(!d)continue;da=true;
+   for(let v=0;v<q;v++)for(let u=0;u<q;u++)for(let c=0;c<3;c++){let s=0;for(let j=0;j<f;j++)for(let i=0;i<f;i++)s+=d[((v*f+j)*256+u*f+i)*4+c];O[((b*q+v)*256+a*q+u)*4+c]=s/f/f}}return da?O:null}
+ // Ausschnitt mit Rand aus bis zu vier Kacheln, danach kubisch vergroessern
+ const f=2**(z-NOZ),X=x*256/f,Y=y*256/f,n=256/f,x0=Math.floor(X)-2,y0=Math.floor(Y)-2,w=Math.ceil(n)+5,S=new Float32Array(w*w*3).fill(255),T=new Map();
+ for(const b of new Set([y0,y0+w-1].map(v=>Math.floor(v/256))))for(const a of new Set([x0,x0+w-1].map(v=>Math.floor(v/256))))T.set(a+'/'+b,await nok(a,b));
+ for(let v=0;v<w;v++)for(let u=0;u<w;u++){const a=x0+u,b=y0+v,d=T.get(Math.floor(a/256)+'/'+Math.floor(b/256));if(!d)continue;da=true;const i=((b&255)*256+(a&255))*4;for(let c=0;c<3;c++)S[(v*w+u)*3+c]=d[i+c]}
+ if(!da)return null;const B=t=>{const a=1-t;return[a*a*a/6,(3*t*t*t-6*t*t+4)/6,(3*a*a*a-6*a*a+4)/6,t*t*t/6]},K=o=>Array.from({length:256},(_,i)=>{const p=(i+.5)/f-.5+o,q=Math.floor(p);return[q-1,B(p-q)]}),kx=K(X-x0),ky=K(Y-y0),H=new Float32Array(256*w*3);
+ for(let v=0;v<w;v++)for(let u=0;u<256;u++){const[q,g]=kx[u];for(let c=0;c<3;c++)H[(v*256+u)*3+c]=g[0]*S[(v*w+q)*3+c]+g[1]*S[(v*w+q+1)*3+c]+g[2]*S[(v*w+q+2)*3+c]+g[3]*S[(v*w+q+3)*3+c]}
+ for(let v=0;v<256;v++){const[q,g]=ky[v];for(let u=0;u<256;u++){const o=(v*256+u)*4,e=(q*256+u)*3,C=[0,1,2].map(c=>g[0]*H[e+c]+g[1]*H[e+768+c]+g[2]*H[e+1536+c]+g[3]*H[e+2304+c]);
+  // Wald bekommt eine feine Koernung, sonst wirkt er vergroessert glatt wie Wasser
+  const gr=C[1]-Math.max(C[0],C[2]),k=gr>1?(hash(x*256+u,y*256+v,9)-.5)*Math.min(1,gr/6)*26:0;for(let c=0;c<3;c++)O[o+c]=C[c]+k}}
+ return O}
+async function LUFT(z,x,y){if(LAND==='NO')return LUFT_NO(z,x,y);const n=2**z,lo=(x+.5)/n*360-180,la=Math.atan(Math.sinh(Math.PI*(1-2*(y+.5)/n)))*180/Math.PI;let bild=null;
  for(const l of[LAND,...['A','CH','IT'].filter(l=>l!==LAND)]){const r=RAHMEN[l];if(l!==LAND&&(lo<r[0]||la<r[1]||lo>r[2]||la>r[3]))continue;const d=await kachel(QUELLE[l](z,x,y));if(!d)continue;
   if(bild){for(let j=0;j<262144;j+=4)if(leer1(bild,j)&&!leer1(d,j)){bild[j]=d[j];bild[j+1]=d[j+1];bild[j+2]=d[j+2];bild[j+3]=255}}else bild=d.slice();
   let k=0;for(let j=0;j<262144;j+=64)if(leer1(bild,j))k++;if(k<80)break}
@@ -30,12 +46,12 @@ async function block(z,X,Y,W,H,schwelle,baum){const n=W*H,R=new Float32Array(n),
  const hz=Math.min(14,z),k=2**(z-hz),hx=Math.floor(X/k)-2,hy=Math.floor(Y/k)-2,hw=Math.ceil(W/k)+5,hh=Math.ceil(H/k)+5;let E=new Float32Array(hw*hh);
  await Promise.all([feld(LUFT,z,X,Y,W,H,(i,d,j)=>{if(!d||(d[j]>251&&d[j+1]>251&&d[j+2]>251)){leer[i]=1;fehlt++;R[i]=G[i]=B[i]=L[i]=150;return}R[i]=d[j];G[i]=d[j+1];B[i]=d[j+2];L[i]=.299*d[j]+.587*d[j+1]+.114*d[j+2]}),
   feld(HOEHE,hz,hx,hy,hw,hh,(i,d,j)=>{E[i]=d?d[j]*256+d[j+1]+d[j+2]/256-32768:0})]);
- E=weich(E,hw,hh,.8);const la=Math.atan(Math.sinh(Math.PI*(1-2*(Y+H/2)/256/2**z))),cell=40075016.7*Math.cos(la)/256/2**hz;
+ E=weich(E,hw,hh,.8);const la=Math.atan(Math.sinh(Math.PI*(1-2*(Y+H/2)/256/2**z))),cell=40075016.7*Math.cos(la)/256/2**hz,hv=LAND==='NO'?(la>1.15?1300:800):0;/* tiefere Baumgrenze */
  const Lw=weich(L,W,H,1.2),gz=Math.max(1,2**(z-16)),Lm=weich(L,W,H,z>=16?7*gz:z===15?4:2.5),ab=new Float32Array(n);{const g=weich(L,W,H,2*gz);for(let i=0;i<n;i++)ab[i]=Math.abs(L[i]-g[i])}const sd=weich(ab,W,H,3*gz);
  const gx=new Float32Array(n),gy=new Float32Array(n),alt=new Float32Array(n),sh=new Float32Array(n),schnee=new Float32Array(n),wald=new Float32Array(n),eis=new Float32Array(n);
  const G0=Math.PI/180,lv=(az,el)=>[Math.sin(az*G0)*Math.cos(el*G0),-Math.cos(az*G0)*Math.cos(el*G0),Math.sin(el*G0)],[l0,l1,l2]=lv(305,38),[m0,m1,m2]=lv(250,55),flach=.75*Math.sin(38*Math.PI/180)+.25*Math.sin(55*Math.PI/180);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,fx=(X+x+.5)/k-hx-.5,fy=(Y+y+.5)/k-hy-.5,a=fx|0,b=fy|0,u=fx-a,v=fy-b,o=b*hw+a,q=(m)=>(E[m]*(1-u)+E[m+1]*u)*(1-v)+(E[m+hw]*(1-u)+E[m+hw+1]*u)*v;
-  const dx=(q(o+1)-q(o-1))/(2*cell),dy=(b>0&&b<hh-2?(q(o+hw)-q(o-hw)):0)/(2*cell),nz=1/Math.sqrt(dx*dx+dy*dy+1);gx[i]=dx;gy[i]=dy;alt[i]=q(o);
+  const dx=(q(o+1)-q(o-1))/(2*cell),dy=(b>0&&b<hh-2?(q(o+hw)-q(o-hw)):0)/(2*cell),nz=1/Math.sqrt(dx*dx+dy*dy+1);gx[i]=dx;gy[i]=dy;alt[i]=q(o)+hv;
   const s=(.75*Math.max(0,(-dx*l0-dy*l1+l2)*nz)+.25*Math.max(0,(-dx*m0-dy*m1+m2)*nz))/flach;sh[i]=kl(s,.35,1.45);
   const steil=Math.hypot(dx,dy);let sc=ss(schwelle-12,schwelle+12,.55*Lw[i]+.45*Lm[i]);
   const hoch=ss(1900,2120,alt[i]);if(hoch>0)sc=sc*(1-hoch)+Math.max(sc*.6,1-.8*ss(.72,1.25,steil))*hoch; // ueber der Baumgrenze: Fels nur im Steilen

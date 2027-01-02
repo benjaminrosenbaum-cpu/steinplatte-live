@@ -49,6 +49,7 @@ def gebiete():
     L=[z.split('|') for z in open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../huetten/gebiete.txt'),encoding='utf8').read().strip().split('\n')]
     if not any(z[0].startswith('Steinplatte') for z in L):L.insert(0,['Steinplatte-Winklmoosalm','','47.575,12.535,47.672,12.625'])
     E={}
+    L=[z for z in L if z[3:]!=['NO']]# Norwegen: keine Messstationen, dort keine Schneelage
     for z in L:a,b,c,d=map(float,z[2].split(','));E[re.sub('[^a-z0-9]+','',unicodedata.normalize('NFD',z[0]).lower())]=((a+c)/2,(b+d)/2)
     return E
 def schaetze(M,la,lo,h,ohne=None):

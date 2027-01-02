@@ -226,3 +226,76 @@ Rittner Horn|Südtirol|46.57,11.438,46.621,11.475|IT
 Ladurns|Südtirol|46.928,11.357,46.959,11.396|IT
 Pfelders|Südtirol|46.774,11.071,46.804,11.115|IT
 Vigiljoch|Südtirol|46.615,11.084,46.649,11.148|IT
+Trysil|Innlandet|61.285,12.128,61.340,12.261|NO
+Hafjell|Innlandet|61.209,10.434,61.257,10.538|NO
+Hemsedal|Buskerud|60.832,8.457,60.871,8.565|NO
+Oppdal|Trøndelag|62.595,9.629,62.642,9.741|NO
+Kvitfjell|Innlandet|61.429,10.075,61.479,10.180|NO
+Hovden|Agder|59.559,7.289,59.590,7.368|NO
+Gausta|Telemark|59.850,8.683,59.898,8.771|NO
+Norefjell|Buskerud|60.205,9.507,60.248,9.612|NO
+Myrkdalen|Vestland|60.832,6.428,60.884,6.508|NO
+Voss|Vestland|60.623,6.357,60.676,6.434|NO
+Uvdal|Buskerud|60.276,8.486,60.334,8.552|NO
+Geilo|Buskerud|60.501,8.163,60.561,8.242|NO
+Strandafjellet|Møre og Romsdal|62.273,6.799,62.315,6.880|NO
+Rauland|Telemark|59.707,8.116,59.755,8.201|NO
+Skeikampen|Innlandet|61.332,10.046,61.369,10.106|NO
+Grong|Trøndelag|64.380,12.266,64.411,12.334|NO
+Ål|Buskerud|60.649,8.482,60.677,8.555|NO
+Sogn Skisenter|Vestland|61.321,7.169,61.357,7.237|NO
+Tyin-Filefjell|Innlandet|61.175,8.202,61.207,8.265|NO
+Sirdal|Agder|58.904,6.800,58.929,6.877|NO
+Nesfjellet|Buskerud|60.522,9.014,60.552,9.073|NO
+Bjorli|Innlandet|62.259,8.199,62.294,8.246|NO
+Vassfjellet|Trøndelag|63.249,10.352,63.277,10.416|NO
+Eikedalen|Vestland|60.394,5.885,60.426,5.933|NO
+Narvikfjellet|Nordland|68.414,17.430,68.443,17.497|NO
+Gålå|Innlandet|61.487,9.717,61.514,9.802|NO
+Sogndal|Vestland|61.283,6.939,61.308,7.001|NO
+Skimore Oslo|Oslo|59.980,10.619,60.003,10.683|NO
+Beitostølen|Innlandet|61.243,8.882,61.267,8.928|NO
+Røldal|Vestland|59.812,6.701,59.841,6.766|NO
+Sauda|Rogaland|59.595,6.210,59.630,6.259|NO
+Kongsberg|Buskerud|59.649,9.582,59.670,9.638|NO
+Skagahøgdi|Buskerud|60.702,8.867,60.720,8.927|NO
+Harpefossen|Vestland|61.951,5.909,61.981,5.970|NO
+Målselv|Troms|69.064,18.690,69.091,18.750|NO
+Ørsta|Møre og Romsdal|62.145,6.251,62.177,6.307|NO
+Meråker|Trøndelag|63.440,11.661,63.481,11.711|NO
+Valdres Alpinsenter|Innlandet|60.926,9.404,60.947,9.459|NO
+Lemonsjø|Innlandet|61.740,9.038,61.767,9.087|NO
+Raudalen|Innlandet|61.209,8.798,61.234,8.844|NO
+Fulufjellet|Innlandet|61.382,12.732,61.400,12.779|NO
+Hallingskarvet|Buskerud|60.628,7.991,60.653,8.042|NO
+Storefjell|Buskerud|60.796,8.929,60.819,8.986|NO
+Vrådal|Telemark|59.292,8.405,59.316,8.459|NO
+Gautefall|Telemark|59.047,8.707,59.068,8.750|NO
+Ådneram|Agder|59.013,6.885,59.030,6.936|NO
+Stryn|Vestland|61.916,6.670,61.950,6.728|NO
+Volda|Møre og Romsdal|62.148,6.130,62.173,6.178|NO
+Sarves Alta|Finnmark|70.028,23.514,70.050,23.558|NO
+Røros Hummelfjell|Innlandet|62.468,11.218,62.489,11.257|NO
+Vaset|Innlandet|60.972,8.941,60.993,8.984|NO
+Tromsø Alpinpark|Troms|69.657,19.053,69.684,19.098|NO
+Brokke|Agder|59.080,7.432,59.100,7.473|NO
+Stavtjørn|Rogaland|58.689,6.330,58.706,6.378|NO
+Haukelifjell|Telemark|59.770,7.320,59.795,7.376|NO
+Fjellseter|Møre og Romsdal|62.331,6.724,62.352,6.780|NO
+Ålen|Trøndelag|62.818,11.270,62.843,11.316|NO
+Dombås|Innlandet|62.061,9.132,62.085,9.181|NO
+Vestvatnlia|Nordland|67.067,14.932,67.085,14.987|NO
+Varingskollen|Akershus|60.087,10.819,60.112,10.860|NO
+Turufjell|Buskerud|60.456,9.470,60.483,9.555|NO
+Sunndal|Møre og Romsdal|62.769,8.531,62.789,8.577|NO
+Sjusjøen|Innlandet|61.109,10.726,61.130,10.771|NO
+Hornindal|Vestland|62.002,6.521,62.019,6.574|NO
+Solheisen|Buskerud|60.914,8.423,60.932,8.469|NO
+Dagali|Buskerud|60.380,8.409,60.402,8.444|NO
+Hurdal|Akershus|60.455,11.048,60.472,11.092|NO
+Jølster|Vestland|61.459,6.072,61.488,6.110|NO
+Ankenes|Nordland|68.394,17.367,68.420,17.406|NO
+Renåfjellet|Innlandet|61.700,11.280,61.722,11.323|NO
+Stordal|Møre og Romsdal|62.395,7.178,62.418,7.227|NO
+Haglebu|Buskerud|60.335,9.179,60.354,9.226|NO
+Bortelid|Agder|58.818,7.457,58.841,7.495|NO

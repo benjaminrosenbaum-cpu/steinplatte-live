@@ -7,7 +7,7 @@ const G=[...fs.readFileSync(new URL('gebiete.txt',import.meta.url),'utf8').trim(
 if(!G.some(g=>/^Steinplatte/.test(g.n)))G.unshift({n:'Steinplatte-Winklmoosalm',b:[47.575,12.535,47.672,12.625]});
 const NUR=(process.env.NUR||'').trim();if(NUR){const A=G.filter(g=>g.n===NUR);if(!A.length)throw Error('Gebiet unbekannt');G.splice(0,G.length,...A)}
 const E=new Map();let versuche=0;
-async function frage(q){for(let v=0;;v++){if(++versuche>90)throw Error('Zu viele Versuche, ich hoere auf');let r;try{r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',headers:{'User-Agent':AGENT},body:new URLSearchParams({data:q}),signal:AbortSignal.timeout(200000)})}catch(e){if(v>2)throw e;console.log('keine Antwort',e.cause?.code||e.message);await warte(120*2**v);continue}
+async function frage(q){for(let v=0;;v++){if(++versuche>120)throw Error('Zu viele Versuche, ich hoere auf');let r;try{r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',headers:{'User-Agent':AGENT},body:new URLSearchParams({data:q}),signal:AbortSignal.timeout(200000)})}catch(e){if(v>2)throw e;console.log('keine Antwort',e.cause?.code||e.message);await warte(120*2**v);continue}
   if([403,406].includes(r.status))throw Error('Abgelehnt mit '+r.status);
   if(r.ok){const j=await r.json();if(!j.remark)return j.elements;console.log(j.remark)}else console.log('HTTP',r.status);
   if(v>2)throw Error('Server ueberlastet');await warte(Math.max(+r.headers.get('retry-after')||0,90*2**v))}}

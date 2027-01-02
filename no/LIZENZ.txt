@@ -1,0 +1,6 @@
+Satellitenbilder Norwegen (Kacheln Web Mercator, Stufe 13, Ordner x / Datei y.webp)
+Quelle: "Satellittdata - Sentinel-2 - Skyfritt opptak Norge 2025", Kartverket, CC BY 4.0
+https://kartkatalog.geonorge.no/metadata/a4b61196-c2a3-4b19-834a-07aef20377f2
+Laget av Sentinel-2 (2025) bilder fra Copernicus-programmet til EU, bearbeidet av Kartverket, basert på metoder utviklet fra CESBIO og CNES
+Geaendert: ausgeschnitten, umgerechnet (EPSG:25833 nach EPSG:3857) und verkleinert gespeichert.
+Lizenz: https://creativecommons.org/licenses/by/4.0/

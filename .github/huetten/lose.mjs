@@ -2,7 +2,7 @@
 // und merkt sich zu echten Talabfahrten ohne Lift den Ort am Ende. Rein rechnerisch, ohne Netz; die Abfragen macht karten.mjs.
 const LIFT=/^(gondola|cable_car|mixed_lift|chair_lift|drag_lift|t-bar|j-bar|platter|rope_tow|magic_carpet)$/,TOT=/stillgelegt|abandonn|ehemalig|ehem\.|\(projekt|dismess|abgebaut|disused/i,ROUTE=/ski-?route|skitour|itin[eé]raire|variante|notweg|freeride|couloir/i;
 const NAH=150,FUSS=350,BAHN=250,KY=111130;
-export const FRAGE_BAHN='[out:json][timeout:170][bbox:45.8,5.8,48.0,16.6];way["railway"="funicular"];out tags geom;';
+export const FRAGE_BAHN='[out:json][timeout:170];(way["railway"="funicular"](45.8,5.8,48.0,16.6);way["railway"="funicular"](57.8,4.5,71.3,31.3););out tags geom;';
 // was es rund um lose Enden wirklich gibt
 export const frageEnden=P=>'[out:json][timeout:170];('+P.map(p=>`way["aerialway"](around:360,${p});way["railway"="narrow_gauge"](around:160,${p});node["highway"="bus_stop"](around:500,${p});node["railway"~"^(station|halt)$"](around:500,${p});node["place"~"^(village|town|city|hamlet|suburb)$"](around:1500,${p});`).join('')+');out tags geom;';
 const nm=t=>(t['piste:name']||t.name||'').trim();
